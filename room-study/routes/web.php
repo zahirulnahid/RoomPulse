@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\DataController;
+use App\Http\Controllers\Api\InsightController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\StudyController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -22,8 +24,20 @@ Route::middleware('auth')->group(function () {
         Route::get('wifi-scans', [DataController::class, 'wifiScans']);
         Route::get('annotations', [DataController::class, 'annotations']);
         Route::get('ingest-log', [DataController::class, 'ingestLog']);
+        Route::get('insights', InsightController::class);
+        Route::get('study', [StudyController::class, 'index']);
+        Route::get('study/export/{table}', [StudyController::class, 'export']);
     });
 
     Route::post('annotations', [DashboardController::class, 'storeAnnotation']);
     Route::patch('devices/{device}', [DashboardController::class, 'updateDevice']);
+
+    // HCI study instrumentation
+    Route::prefix('study')->group(function () {
+        Route::post('participants', [StudyController::class, 'storeParticipant']);
+        Route::post('participants/{participant}/advance', [StudyController::class, 'advance']);
+        Route::post('events', [StudyController::class, 'storeEvents'])->middleware('throttle:240,1');
+        Route::post('feedback', [StudyController::class, 'storeFeedback']);
+        Route::post('questionnaire', [StudyController::class, 'storeQuestionnaire']);
+    });
 });
