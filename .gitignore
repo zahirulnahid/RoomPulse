@@ -1,0 +1,20 @@
+# Firmware secrets (template: mq2_web/secrets.example.h)
+mq2_web/secrets.h
+**/secrets.h
+
+# Arduino build output
+**/build/
+*.bin
+*.elf
+
+# Personal / research raw files that should not be public
+chat_hci.html
+*.pdf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Laravel ignores live in room-study/.gitignore (vendor, .env, database.sqlite, storage...)
