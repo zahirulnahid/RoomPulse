@@ -49,9 +49,13 @@ struct DynamicConfig {
   char serverUrl[160];
   char ingestKey[80];
   char hashSalt[64];
+  unsigned long recordIntervalMs;
+  unsigned long pushIntervalMs;
+  unsigned long scanIntervalMs;
 };
-const uint32_t CFG_MAGIC = 0x52503031; // "RP01"
+const uint32_t CFG_MAGIC = 0x52503032; // "RP02"
 DynamicConfig cfg;
+bool configSynced = false;
 
 void loadConfig() {
   EEPROM.begin(sizeof(DynamicConfig) + 16);
@@ -62,6 +66,9 @@ void loadConfig() {
     strlcpy(cfg.serverUrl, SERVER_URL, sizeof(cfg.serverUrl));
     strlcpy(cfg.ingestKey, INGEST_KEY, sizeof(cfg.ingestKey));
     strlcpy(cfg.hashSalt, HASH_SALT, sizeof(cfg.hashSalt));
+    cfg.recordIntervalMs = RECORD_INTERVAL_MS;
+    cfg.pushIntervalMs = PUSH_INTERVAL_MS;
+    cfg.scanIntervalMs = SCAN_INTERVAL_MS;
   }
 }
 
@@ -201,6 +208,7 @@ Hash Salt <input id="ssalt" type="text" style="width:140px">
 </div>
 <div class="row">
 <button onclick="saveSrv()">Save Server</button>
+<button onclick="syncCfg()">Sync from Server</button>
 <button onclick="pushNow()">Push Now</button>
 <button onclick="resetWifi()" style="background:#f97316">Change Wi-Fi</button>
 </div></div>
@@ -226,10 +234,11 @@ if(!init){$('o1').value=d.mq2Off;$('o2').value=d.mq135Off;$('o3').value=d.sndLim
 H.a.push(d.mq2);H.b.push(d.mq135);H.c.push(d.sound);for(const k in H)if(H[k].length>MAX)H[k].shift();draw()}
 catch(e){$('sub').textContent='Connection lost…'}}
 async function pollStatus(){try{const s=await(await fetch('/status')).json();
-$('net').textContent=(s.wifi_ok?'Wi-Fi: '+s.ssid+' ('+s.ip+')':'Wi-Fi: Disconnected')+' · Buffered: '+s.buffered_records+' · Next push: '+Math.max(0,s.next_push_in_s)+'s · Last: HTTP '+s.last_push_code+' ('+s.last_push_msg+')';
+$('net').textContent=(s.wifi_ok?'Wi-Fi: '+s.ssid+' ('+s.ip+')':'Wi-Fi: Disconnected')+' · Config: '+(s.config_synced?'Synced':'Local')+' · Buffered: '+s.buffered_records+' · Next push: '+Math.max(0,s.next_push_in_s)+'s · Last: HTTP '+s.last_push_code+' ('+s.last_push_msg+')';
 if(!sinit){$('surl').value=s.server;$('skey').value=s.ingest_key;$('ssalt').value=s.hash_salt;sinit=true}}catch(e){}}
 function save(){fetch(`/settings?mq2=${$('o1').value}&mq135=${$('o2').value}&sound=${$('o3').value}`)}
 async function saveSrv(){const u=encodeURIComponent($('surl').value.trim()),k=encodeURIComponent($('skey').value.trim()),a=encodeURIComponent($('ssalt').value.trim());await fetch(`/server?url=${u}&key=${k}&salt=${a}`);pollStatus()}
+async function syncCfg(){$('net').textContent='Syncing config from server…';sinit=false;await fetch('/sync');pollStatus()}
 async function pushNow(){$('net').textContent='Pushing to server…';await fetch('/push');pollStatus()}
 function resetWifi(){if(confirm('Reset saved Wi-Fi and open MQ2-Setup portal?'))fetch('/wifi-reset')}
 setInterval(poll,500);setInterval(pollStatus,5000);poll();pollStatus();onresize=draw;
@@ -396,9 +405,78 @@ String buildPayload(int count) {
   return j;
 }
 
+// Minimal JSON value extractor for flat server config responses
+String jsonStr(const String& body, const char* key) {
+  String pat = String("\"") + key + "\":\"";
+  int i = body.indexOf(pat);
+  if (i < 0) return "";
+  i += pat.length();
+  int j = body.indexOf('"', i);
+  if (j < 0) return "";
+  String val = body.substring(i, j);
+  val.replace("\\/", "/");
+  return val;
+}
+
+long jsonInt(const String& body, const char* key, long fallback) {
+  String pat = String("\"") + key + "\":";
+  int i = body.indexOf(pat);
+  if (i < 0) return fallback;
+  i += pat.length();
+  long v = body.substring(i).toInt();
+  return v > 0 ? v : fallback;
+}
+
+bool fetchRemoteConfig() {
+  if (WiFi.status() != WL_CONNECTED) return false;
+  String base = String(cfg.serverUrl);
+  int idx = base.indexOf("/api/v1/ingest");
+  if (idx > 0) base = base.substring(0, idx);
+  String url = base + "/api/v1/device-config?device_id=" + deviceId;
+
+  HTTPClient http;
+  std::unique_ptr<BearSSL::WiFiClientSecure> secure;
+  WiFiClient plain;
+  bool https = url.startsWith("https://");
+  bool ok;
+  if (https) {
+    secure.reset(new BearSSL::WiFiClientSecure);
+    secure->setInsecure();
+    ok = http.begin(*secure, url);
+  } else {
+    ok = http.begin(plain, url);
+  }
+  if (!ok) return false;
+  http.setTimeout(10000);
+  http.addHeader("Accept", "application/json");
+  int code = http.GET();
+  String body = code > 0 ? http.getString() : http.errorToString(code);
+  http.end();
+
+  if (code != 200) {
+    Serial.printf("[config] HTTP %d %s\n", code, body.substring(0, 120).c_str());
+    return false;
+  }
+
+  String inUrl  = jsonStr(body, "ingest_url");
+  String inKey  = jsonStr(body, "ingest_key");
+  String inSalt = jsonStr(body, "hash_salt");
+  if (inUrl.length())  strlcpy(cfg.serverUrl, inUrl.c_str(), sizeof(cfg.serverUrl));
+  if (inKey.length())  strlcpy(cfg.ingestKey, inKey.c_str(), sizeof(cfg.ingestKey));
+  if (inSalt.length()) strlcpy(cfg.hashSalt, inSalt.c_str(), sizeof(cfg.hashSalt));
+  cfg.recordIntervalMs = (unsigned long)jsonInt(body, "record_interval_s", 60) * 1000UL;
+  cfg.pushIntervalMs   = (unsigned long)jsonInt(body, "push_interval_s", 600) * 1000UL;
+  cfg.scanIntervalMs   = (unsigned long)jsonInt(body, "scan_interval_s", 300) * 1000UL;
+  saveConfig();
+  configSynced = true;
+  Serial.printf("[config] Synced from server: %s (push every %lus)\n", cfg.serverUrl, cfg.pushIntervalMs / 1000);
+  return true;
+}
+
 // Sends everything in the buffer, 30 records per request. Returns true if the buffer is empty.
 bool pushAll() {
   if (WiFi.status() != WL_CONNECTED) { lastPushMsg = "WiFi not connected"; return false; }
+  if (!configSynced) fetchRemoteConfig();
   bool https = strncmp(cfg.serverUrl, "https://", 8) == 0;
   while (recordCount > 0 || scanPending) {
     int count = recordCount < 30 ? recordCount : 30;
@@ -446,6 +524,7 @@ String escJson(String s) {
 void handleStatus() {
   String j = "{\"device_id\":\"" + deviceId + "\",\"fw\":\"" + FW_VERSION + "\",\"mac\":\"" + WiFi.macAddress() + "\"";
   j += ",\"wifi_ok\":" + String(WiFi.status() == WL_CONNECTED ? "true" : "false");
+  j += ",\"config_synced\":" + String(configSynced ? "true" : "false");
   j += ",\"ssid\":\"" + escJson(WiFi.SSID()) + "\"";
   j += ",\"ip\":\"" + WiFi.localIP().toString() + "\",\"rssi\":" + String(WiFi.RSSI());
   j += ",\"time_synced\":" + String(nowEpoch() ? "true" : "false") + ",\"uptime_s\":" + String(millis() / 1000);
@@ -464,7 +543,7 @@ void handleStatus() {
 void handlePushNow() {
   if (win.n) closeRecord();
   bool ok = pushAll();
-  nextPushAt = millis() + (ok ? PUSH_INTERVAL_MS : RETRY_INTERVAL_MS);
+  nextPushAt = millis() + (ok ? cfg.pushIntervalMs : RETRY_INTERVAL_MS);
   handleStatus();
 }
 
@@ -505,30 +584,14 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(VIB_PIN), onVibration, RISING);
 
   loadConfig();
-  static bool shouldSaveCfg = false;
-  shouldSaveCfg = false;
 
   WiFi.hostname(HOSTNAME);
   WiFi.setPhyMode(WIFI_PHY_MODE_11G);  // 802.11n on ESP8266 + some TP-Link routers = unreachable board
   WiFiManager wm;
   wm.setConfigPortalTimeout(300);
-  wm.setSaveConfigCallback([]() { shouldSaveCfg = true; });
-  WiFiManagerParameter pUrl("url", "Server URL", cfg.serverUrl, sizeof(cfg.serverUrl) - 1);
-  WiFiManagerParameter pKey("key", "Ingest Key", cfg.ingestKey, sizeof(cfg.ingestKey) - 1);
-  WiFiManagerParameter pSalt("salt", "Hash Salt", cfg.hashSalt, sizeof(cfg.hashSalt) - 1);
-  wm.addParameter(&pUrl);
-  wm.addParameter(&pKey);
-  wm.addParameter(&pSalt);
 
   Serial.printf("Connecting... if no saved WiFi, join '%s' (pass %s)\n", AP_SSID, AP_PASS);
   if (!wm.autoConnect(AP_SSID, AP_PASS)) { Serial.println("Setup timed out, restarting"); ESP.restart(); }
-
-  if (shouldSaveCfg) {
-    if (strlen(pUrl.getValue()))  strlcpy(cfg.serverUrl, pUrl.getValue(), sizeof(cfg.serverUrl));
-    if (strlen(pKey.getValue()))  strlcpy(cfg.ingestKey, pKey.getValue(), sizeof(cfg.ingestKey));
-    if (strlen(pSalt.getValue())) strlcpy(cfg.hashSalt, pSalt.getValue(), sizeof(cfg.hashSalt));
-    saveConfig();
-  }
 
   // Also run own WiFi so phone can connect directly (bypasses router): http://192.168.4.1
   WiFi.mode(WIFI_AP_STA);
@@ -542,11 +605,13 @@ void setup() {
   if (MDNS.begin(HOSTNAME)) { MDNS.addService("http", "tcp", 80); Serial.printf("   or: http://%s.local\n", HOSTNAME); }
 
   configTime(0, 0, "pool.ntp.org", "time.google.com");   // UTC epoch for record timestamps
-  Serial.printf("Pushing to %s every %lu min\n", cfg.serverUrl, PUSH_INTERVAL_MS / 60000);
+  fetchRemoteConfig();
+  Serial.printf("Pushing to %s every %lu min\n", cfg.serverUrl, cfg.pushIntervalMs / 60000);
 
   server.on("/", []() { server.send_P(200, "text/html", PAGE); });
   server.on("/data", handleData);
   server.on("/status", handleStatus);
+  server.on("/sync", []() { fetchRemoteConfig(); handleStatus(); });
   server.on("/push", handlePushNow);
   server.on("/server", []() {
     if (server.hasArg("url") && server.arg("url").length())   strlcpy(cfg.serverUrl, server.arg("url").c_str(), sizeof(cfg.serverUrl));
@@ -575,8 +640,8 @@ void setup() {
   warmupStart = millis();
   resetWindow();
   lastRecordAt = millis();
-  lastScanAt = millis() - SCAN_INTERVAL_MS + 30000;   // first WiFi scan 30 s after boot
-  nextPushAt = millis() + PUSH_INTERVAL_MS;
+  lastScanAt = millis() - cfg.scanIntervalMs + 30000;   // first WiFi scan 30 s after boot
+  nextPushAt = millis() + cfg.pushIntervalMs;
 }
 
 void loop() {
@@ -617,13 +682,13 @@ void loop() {
   }
 
   // ---- Research logging ----
-  if (millis() - lastRecordAt >= RECORD_INTERVAL_MS) { lastRecordAt += RECORD_INTERVAL_MS; closeRecord(); }
+  if (millis() - lastRecordAt >= cfg.recordIntervalMs) { lastRecordAt += cfg.recordIntervalMs; closeRecord(); }
 
-  if (!sc.active && millis() - lastScanAt >= SCAN_INTERVAL_MS) { lastScanAt = millis(); startScan(); }
+  if (!sc.active && millis() - lastScanAt >= cfg.scanIntervalMs) { lastScanAt = millis(); startScan(); }
   stepScan();
 
   if (!sc.active && (long)(millis() - nextPushAt) >= 0) {
     bool ok = pushAll();
-    nextPushAt = millis() + (ok ? PUSH_INTERVAL_MS : RETRY_INTERVAL_MS);
+    nextPushAt = millis() + (ok ? cfg.pushIntervalMs : RETRY_INTERVAL_MS);
   }
 }

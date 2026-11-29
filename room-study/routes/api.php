@@ -21,6 +21,9 @@ Route::get('migrate', function () {
 });
 
 Route::prefix('v1')->group(function () {
+    // Boards fetch live config (ingest URL, API key, hash salt, intervals) after Wi-Fi connects
+    Route::get('device-config', [IngestController::class, 'config']);
+
     // Sensor boards push here (header X-Api-Key)
     Route::post('ingest', [IngestController::class, 'store'])
         ->middleware(['device.key', 'throttle:120,1']);

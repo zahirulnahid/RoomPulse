@@ -29,6 +29,41 @@ class IngestController extends Controller
         'motion_events', 'motion_s', 'vib_events', 'rssi',
     ];
 
+    /**
+     * GET /api/v1/device-config?device_id=node-xxxxxx — boards fetch server URL, key, salt, and intervals on boot.
+     */
+    public function config(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'device_id' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{1,40}$/'],
+        ]);
+
+        $ingestKey = (string) config('roomstudy.ingest_key');
+        if ($ingestKey === '') {
+            return response()->json(['ok' => false, 'error' => 'ingest key not configured on server'], 503);
+        }
+
+        $deviceId = $data['device_id'];
+        $device = Device::find($deviceId);
+        if (! $device && ! config('roomstudy.auto_register')) {
+            return response()->json(['ok' => false, 'error' => 'unknown device (auto-register is off)'], 403);
+        }
+        if ($device && ! $device->enabled) {
+            return response()->json(['ok' => false, 'error' => 'device disabled'], 403);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'device_id' => $deviceId,
+            'ingest_url' => url('/api/v1/ingest'),
+            'ingest_key' => $ingestKey,
+            'hash_salt' => (string) config('roomstudy.hash_salt', 'hci-room-study-2026'),
+            'record_interval_s' => 60,
+            'push_interval_s' => 600,
+            'scan_interval_s' => 300,
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $max = config('roomstudy.max_records');
