@@ -21,7 +21,7 @@ class InsightsAndStudyTest extends TestCase
     }
 
     /** One reading per minute for $minutes, ending now. */
-    private function readings(int $minutes, array $values, int $endAgo = 0): void
+    private function readings(int $minutes, array|\Closure $values, int $endAgo = 0): void
     {
         $now = time() - $endAgo;
         for ($i = $minutes - 1; $i >= 0; $i--) {

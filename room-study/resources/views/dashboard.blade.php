@@ -181,5 +181,5 @@ window.RP = {
   user: @json(auth()->user()->only('id', 'name')),
 };
 </script>
-<script src="{{ asset('js/roompulse.js') }}?v={{ filemtime(public_path('js/roompulse.js')) }}"></script>
+<script src="{{ asset('js/roompulse.js') }}?v={{ file_exists(public_path('js/roompulse.js')) ? filemtime(public_path('js/roompulse.js')) : 1 }}"></script>
 @endsection
