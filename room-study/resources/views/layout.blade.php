@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>@yield('title', 'Room Study')</title>
+<title>@yield('title', 'RoomPulse')</title>
+<link rel="stylesheet" href="{{ asset('css/roompulse.css') }}?v={{ filemtime(public_path('css/roompulse.css')) }}">
 <style>
 :root{
   --page:#f4f6f9;--surface:#ffffff;--surface2:#f8fafc;--ink:#0f172a;--ink2:#64748b;--line:#e2e8f0;--grid:#f1f5f9;

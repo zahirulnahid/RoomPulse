@@ -127,7 +127,7 @@ class RoomStudyApiTest extends TestCase
         $user = User::factory()->create();
         $this->postJson('/api/v1/ingest', $this->payload(), ['X-Api-Key' => 'test-key']);
 
-        $this->actingAs($user)->get('/')->assertOk()->assertSee('Room Study');
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('RoomPulse');
         $this->actingAs($user)->getJson('/data/summary')->assertOk()->assertJsonPath('devices.0.device_id', 'node-10851f');
         $this->actingAs($user)->patchJson('/devices/node-10851f', ['room' => 'Lab 304', 'enabled' => true])->assertOk();
         $this->assertSame('Lab 304', Device::find('node-10851f')->room);
