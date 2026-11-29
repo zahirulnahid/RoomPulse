@@ -7,9 +7,10 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 // Post-deploy hook: GitHub Actions (POST + X-Deploy-Token) or browser link (GET ?token=)
-Route::match(['get', 'post'], 'deploy', DeployController::class)->middleware('throttle:5,1');
+// Note: no throttle middleware here because CACHE_STORE=database requires the `cache` table to exist first.
+Route::match(['get', 'post'], 'deploy', DeployController::class);
 
-// Direct migration link (uses no session, works before tables exist)
+// Direct migration link (uses no session or cache, works before tables exist)
 Route::get('migrate', function () {
     Artisan::call('migrate', ['--force' => true]);
 
@@ -17,7 +18,7 @@ Route::get('migrate', function () {
         'ok' => true,
         'output' => trim(Artisan::output()),
     ]);
-})->middleware('throttle:5,1');
+});
 
 Route::prefix('v1')->group(function () {
     // Sensor boards push here (header X-Api-Key)
