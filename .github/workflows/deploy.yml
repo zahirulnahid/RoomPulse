@@ -51,19 +51,6 @@ jobs:
           if [ -z "${{ secrets.FTP_USERNAME }}" ]; then echo "❌ FTP_USERNAME missing!"; exit 1; fi
           if [ -z "${{ secrets.FTP_PASSWORD }}" ]; then echo "❌ FTP_PASSWORD missing!"; exit 1; fi
 
-      - name: 🐘 Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.2"
-          extensions: mbstring, xml, bcmath, ctype, fileinfo, tokenizer, pdo_mysql
-          coverage: none
-
-      # vendor/ is built here instead of being committed; the FTP action only uploads
-      # files that changed, so vendor/ goes up once and then only when composer.lock changes.
-      - name: 📦 Install production dependencies
-        working-directory: room-study
-        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
-
       - name: 📁 Upload Laravel app via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -77,6 +64,7 @@ jobs:
           exclude: |
             **/.git*
             **/.git*/**
+            **/vendor/**
             **/node_modules/**
             **/tests/**
             .env
