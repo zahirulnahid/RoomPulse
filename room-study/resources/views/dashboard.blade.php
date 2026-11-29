@@ -14,7 +14,7 @@
   <div class="controls">
     <select id="device" aria-label="Device"></select>
     <div class="seg" role="group" aria-label="Time range" id="range">
-      <button data-m="60">1h</button><button data-m="360" aria-pressed="true">6h</button>
+      <button data-m="15">15m</button><button data-m="60">1h</button><button data-m="360" aria-pressed="true">6h</button>
       <button data-m="1440">24h</button><button data-m="10080">7d</button>
     </div>
     <button class="btn ghost" id="refreshBtn" type="button">Refresh</button>
@@ -163,7 +163,10 @@ function drawChart(el, opt) {
     if (opt.kind === 'bar' && slot >= 2) {
       const bw = Math.max(2, slot - (slot > 4 ? 2 : 0));
       s.pts.forEach(([t, v]) => {
-        if (v <= 0) return;
+        if (v <= 0) {
+          g += `<circle cx="${x(t)}" cy="${H - B}" r="1.8" fill="${css('--annot')}" opacity="0.55"/>`;
+          return;
+        }
         const x0 = x(t) - bw / 2, y0 = y(v), r = Math.min(4, bw / 2, H - B - y0);
         g += `<path d="M${x0},${H - B}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + bw - r}Q${x0 + bw},${y0} ${x0 + bw},${y0 + r}V${H - B}Z" fill="${s.color}"/>`;
       });
@@ -283,20 +286,20 @@ async function loadSeries() {
   const t1 = Math.floor(Date.now() / 1000), t0 = t1 - minutes * 60;
   const q = `device=${encodeURIComponent(device)}&from=${t0}&to=${t1}`;
   const [d, a] = await Promise.all([get(`readings?${q}&limit=100000`), get(`annotations?from=${t0}&to=${t1}`)]);
-  const rows = d.rows || [], an = a.rows || [], gap = 180, n = v => Math.round(v);
+  const rows = d.rows || [], an = a.rows || [], gap = 900, n = v => Math.round(v);
   lastReadings = rows;
-  const pts = k => rows.filter(r => r[k] !== null).map(r => [r.ts_unix, r[k]]);
+  const pts = (k, min = -Infinity) => rows.filter(r => r[k] !== null && Number(r[k]) >= min).map(r => [Number(r.ts_unix), Number(r[k])]);
   drawChart($('#c-gas'), {label: 'Gas', t0, t1, kind: 'line', gap, annotations: an, yMax: 1023, fmt: n, series: [
     {name: 'MQ-2', color: css('--s1'), pts: pts('mq2_avg')}, {name: 'MQ-135', color: css('--s2'), pts: pts('mq135_avg')}]});
-  const snd = pts('sound_max');
+  const snd = pts('sound_max', 0);
   drawChart($('#c-sound'), {label: 'Sound', t0, t1, kind: 'line', gap, annotations: an, fmt: n,
     yMax: niceMax(Math.max(0, ...snd.map(p => p[1])), 50), series: [{name: 'Peak', color: css('--s1'), pts: snd}]});
   drawChart($('#c-motion'), {label: 'Motion', t0, t1, kind: 'bar', gap, annotations: an, yMax: 60,
-    fmt: (v, tip) => tip ? n(v) + ' s' : n(v), series: [{name: 'Motion', color: css('--s1'), pts: pts('motion_s')}]});
-  const wifi = pts('wifi_devices');
+    fmt: (v, tip) => tip ? n(v) + ' s' : n(v), series: [{name: 'Motion', color: css('--s1'), pts: pts('motion_s', 0)}]});
+  const wifi = pts('wifi_devices', 0);
   drawChart($('#c-wifi'), {label: 'WiFi devices', t0, t1, kind: 'step', gap: 900, annotations: an, fmt: n,
     yMax: niceMax(Math.max(0, ...wifi.map(p => p[1])) + 1, 3), series: [{name: 'Devices', color: css('--s3'), pts: wifi}]});
-  const vib = pts('vib_events');
+  const vib = pts('vib_events', 0);
   drawChart($('#c-vib'), {label: 'Vibration', t0, t1, kind: 'bar', gap, annotations: an, fmt: n,
     yMax: niceMax(Math.max(0, ...vib.map(p => p[1])), 3), series: [{name: 'Events', color: css('--s2'), pts: vib}]});
   $('#exReadings').href = `${BASE}/data/readings?format=csv&${q}`;

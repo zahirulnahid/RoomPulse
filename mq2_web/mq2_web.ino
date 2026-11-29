@@ -196,6 +196,9 @@ void closeRecord() {
   r.motionEvents = win.motionEvents;   r.motionS = (win.motionMs + 500) / 1000;
   r.vibEvents = vibCount - win.vibStart;
   r.wifi = wifiDevices; r.rssi = WiFi.RSSI();
+  Serial.printf("[record] mq2=%u/%u mq135=%u/%u sound=%u/%u motion=%u(%us) vib=%u wifi=%d rssi=%d\n",
+    r.mq2Avg, r.mq2Max, r.mq135Avg, r.mq135Max, r.soundAvg, r.soundMax,
+    r.motionEvents, r.motionS, r.vibEvents, r.wifi, r.rssi);
   resetWindow();
 }
 
@@ -486,6 +489,13 @@ void loop() {
     Serial.printf("[push] Starting push (%d record(s), heap %u)...\n", recordCount, ESP.getFreeHeap());
     bool ok = pushAll();
     nextPushAt = millis() + (ok ? cfg.pushIntervalMs : RETRY_INTERVAL_MS);
+  }
+
+  static unsigned long lastSensorLog = 0;
+  if (millis() - lastSensorLog >= 2000) {
+    lastSensorLog = millis();
+    Serial.printf("[sensors] mq2=%d mq135=%d sound=%d motion=%d(ev=%lu) vib=%lu wifi=%d\n",
+      mq2, mq135, sound, motion ? 1 : 0, win.motionEvents, vibCount - win.vibStart, wifiDevices);
   }
 
   static unsigned long lastLog = 0;
