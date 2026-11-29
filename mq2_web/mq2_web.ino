@@ -321,12 +321,13 @@ bool fetchRemoteConfig() {
   bool ok;
   if (https) {
     secure.reset(new BearSSL::WiFiClientSecure);
+    secure->setBufferSizes(1024, 1024);
     secure->setInsecure();
     ok = http.begin(*secure, url);
   } else {
     ok = http.begin(plain, url);
   }
-  if (!ok) return false;
+  if (!ok) { Serial.println("[config] http.begin failed"); return false; }
   http.setTimeout(10000);
   http.addHeader("Accept", "application/json");
   int code = http.GET();
@@ -334,7 +335,7 @@ bool fetchRemoteConfig() {
   http.end();
 
   if (code != 200) {
-    Serial.printf("[config] HTTP %d %s\n", code, body.substring(0, 120).c_str());
+    Serial.printf("[config] GET %s -> HTTP %d %s (heap %u)\n", url.c_str(), code, body.substring(0, 120).c_str(), ESP.getFreeHeap());
     return false;
   }
 
@@ -368,6 +369,7 @@ bool pushAll() {
     bool ok;
     if (https) {
       secure.reset(new BearSSL::WiFiClientSecure);
+      secure->setBufferSizes(1024, 1024);
       secure->setInsecure();
       ok = http.begin(*secure, cfg.serverUrl);
     } else {
@@ -481,7 +483,16 @@ void loop() {
   stepScan();
 
   if (!sc.active && (long)(millis() - nextPushAt) >= 0) {
+    Serial.printf("[push] Starting push (%d record(s), heap %u)...\n", recordCount, ESP.getFreeHeap());
     bool ok = pushAll();
     nextPushAt = millis() + (ok ? cfg.pushIntervalMs : RETRY_INTERVAL_MS);
+  }
+
+  static unsigned long lastLog = 0;
+  if (millis() - lastLog >= 15000) {
+    lastLog = millis();
+    Serial.printf("[alive] wifi=%d ip=%s synced=%d recs=%d push_in=%lds\n",
+      WiFi.status(), WiFi.localIP().toString().c_str(), configSynced ? 1 : 0, recordCount,
+      (long)(nextPushAt - millis()) / 1000);
   }
 }

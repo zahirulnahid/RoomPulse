@@ -40,17 +40,24 @@ class IngestController extends Controller
 
         $ingestKey = (string) config('roomstudy.ingest_key');
         if ($ingestKey === '') {
-            return response()->json(['ok' => false, 'error' => 'ingest key not configured on server'], 503);
+            return $this->fail($request, (string) $data['device_id'], 503, 'ingest key not configured on server');
         }
 
         $deviceId = $data['device_id'];
         $device = Device::find($deviceId);
         if (! $device && ! config('roomstudy.auto_register')) {
-            return response()->json(['ok' => false, 'error' => 'unknown device (auto-register is off)'], 403);
+            return $this->fail($request, $deviceId, 403, 'unknown device (auto-register is off)');
         }
         if ($device && ! $device->enabled) {
-            return response()->json(['ok' => false, 'error' => 'device disabled'], 403);
+            return $this->fail($request, $deviceId, 403, 'device disabled');
         }
+
+        IngestLog::create([
+            'device_id' => $deviceId,
+            'ip' => $request->ip(),
+            'status' => 200,
+            'message' => 'device-config fetched',
+        ]);
 
         return response()->json([
             'ok' => true,
