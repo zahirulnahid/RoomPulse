@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\Artisan;
 use Throwable;
 
 /**
- * POST /api/deploy   header: X-Deploy-Token: <DEPLOY_TOKEN>
- * Called by GitHub Actions after the FTP upload (FTP hosting can't run artisan itself).
- * Disabled (404) when DEPLOY_TOKEN is empty.
+ * Runs migrations + refreshes caches (FTP hosting can't run artisan itself).
+ *   GitHub Actions:  POST /api/deploy   header X-Deploy-Token: <DEPLOY_TOKEN>
+ *   Browser link:    GET  /api/deploy?token=<DEPLOY_TOKEN>
+ * Disabled (404) when DEPLOY_TOKEN is empty. Uses no session, so it works before any table exists.
  */
 class DeployController extends Controller
 {
@@ -21,7 +22,8 @@ class DeployController extends Controller
         if ($expected === '') {
             abort(404);
         }
-        if (! hash_equals($expected, (string) $request->header('X-Deploy-Token', ''))) {
+        $given = (string) ($request->header('X-Deploy-Token') ?? $request->query('token', ''));
+        if (! hash_equals($expected, $given)) {
             return response()->json(['ok' => false, 'error' => 'unauthorized'], 401);
         }
 

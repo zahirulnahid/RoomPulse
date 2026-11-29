@@ -5,8 +5,8 @@ use App\Http\Controllers\Api\DeployController;
 use App\Http\Controllers\Api\IngestController;
 use Illuminate\Support\Facades\Route;
 
-// Post-deploy hook for GitHub Actions (header X-Deploy-Token)
-Route::post('deploy', DeployController::class)->middleware('throttle:5,1');
+// Post-deploy hook: GitHub Actions (POST + X-Deploy-Token) or browser link (GET ?token=)
+Route::match(['get', 'post'], 'deploy', DeployController::class)->middleware('throttle:5,1');
 
 Route::prefix('v1')->group(function () {
     // Sensor boards push here (header X-Api-Key)

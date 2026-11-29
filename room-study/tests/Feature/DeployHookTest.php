@@ -34,4 +34,15 @@ class DeployHookTest extends TestCase
 
         Artisan::shouldHaveReceived('call')->with('migrate', ['--force' => true]);
     }
+
+    public function test_hook_works_as_browser_link(): void
+    {
+        config(['roomstudy.deploy_token' => 'secret']);
+        Artisan::spy();
+        Artisan::shouldReceive('call')->andReturn(0);
+        Artisan::shouldReceive('output')->andReturn('');
+
+        $this->get('/api/deploy?token=wrong')->assertUnauthorized();
+        $this->get('/api/deploy?token=secret')->assertOk()->assertJson(['ok' => true]);
+    }
 }
