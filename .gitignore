@@ -17,4 +17,13 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Laravel ignores live in room-study/.gitignore (vendor, .env, database.sqlite, storage...)
+# Archives (e.g. room-study.zip)
+*.zip
+
+# Laravel / PHP / Node (belt-and-suspenders alongside room-study/.gitignore)
+**/vendor/
+**/node_modules/
+**/.env
+**/.env.backup
+**/.env.production
+**/database/*.sqlite
