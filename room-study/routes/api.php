@@ -3,10 +3,21 @@
 use App\Http\Controllers\Api\DataController;
 use App\Http\Controllers\Api\DeployController;
 use App\Http\Controllers\Api\IngestController;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 // Post-deploy hook: GitHub Actions (POST + X-Deploy-Token) or browser link (GET ?token=)
 Route::match(['get', 'post'], 'deploy', DeployController::class)->middleware('throttle:5,1');
+
+// Direct migration link (uses no session, works before tables exist)
+Route::get('migrate', function () {
+    Artisan::call('migrate', ['--force' => true]);
+
+    return response()->json([
+        'ok' => true,
+        'output' => trim(Artisan::output()),
+    ]);
+})->middleware('throttle:5,1');
 
 Route::prefix('v1')->group(function () {
     // Sensor boards push here (header X-Api-Key)
