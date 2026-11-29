@@ -28,21 +28,48 @@
 #include <ESP8266HTTPClient.h>
 #include <WiFiClientSecureBearSSL.h>
 #include <WiFiManager.h>
+#include <EEPROM.h>
 #include <time.h>
 #include <bearssl/bearssl_hash.h>
 #include <lwip/etharp.h>
 #include <lwip/netif.h>
 
 // ===================== Research server settings (same for all boards) =====================
-// SERVER_URL, INGEST_KEY and HASH_SALT live in secrets.h (not committed to git).
-// First time: copy secrets.example.h to secrets.h and fill it in.
+// Defaults come from secrets.h, and can be changed dynamically via WiFiManager or the web UI (saved in EEPROM).
 #include "secrets.h"
 const unsigned long RECORD_INTERVAL_MS = 60UL * 1000;        // one summary record per minute
 const unsigned long PUSH_INTERVAL_MS   = 10UL * 60 * 1000;   // push every 10 minutes
 const unsigned long RETRY_INTERVAL_MS  = 2UL * 60 * 1000;    // retry sooner after a failed push
 const unsigned long SCAN_INTERVAL_MS   = 5UL * 60 * 1000;    // WiFi device count every 5 minutes
-const char* FW_VERSION = "2.0.0";
+const char* FW_VERSION = "2.1.0";
 // ==========================================================================================
+
+struct DynamicConfig {
+  uint32_t magic;
+  char serverUrl[160];
+  char ingestKey[80];
+  char hashSalt[64];
+};
+const uint32_t CFG_MAGIC = 0x52503031; // "RP01"
+DynamicConfig cfg;
+
+void loadConfig() {
+  EEPROM.begin(sizeof(DynamicConfig) + 16);
+  EEPROM.get(0, cfg);
+  if (cfg.magic != CFG_MAGIC) {
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.magic = CFG_MAGIC;
+    strlcpy(cfg.serverUrl, SERVER_URL, sizeof(cfg.serverUrl));
+    strlcpy(cfg.ingestKey, INGEST_KEY, sizeof(cfg.ingestKey));
+    strlcpy(cfg.hashSalt, HASH_SALT, sizeof(cfg.hashSalt));
+  }
+}
+
+void saveConfig() {
+  cfg.magic = CFG_MAGIC;
+  EEPROM.put(0, cfg);
+  EEPROM.commit();
+}
 
 // Announce our IP/MAC on the network so the PC/router can always find us
 // (fixes ESP8266 becoming unreachable: "Destination host unreachable")
@@ -161,11 +188,24 @@ button{background:#38bdf8;color:#0f172a;border:0;border-radius:8px;padding:9px 1
 <div class="card"><div class="name">SW-420 · Vibration</div><div class="val" id="vib">-</div><span class="st idle" id="vibs">-</span></div>
 </div>
 <div class="card" style="margin-bottom:12px"><div class="leg"><span><i style="background:#f97316"></i>MQ-2</span><span><i style="background:#a78bfa"></i>MQ-135</span><span><i style="background:#38bdf8"></i>Sound</span></div><canvas id="c"></canvas></div>
-<div class="card row">
+<div class="card row" style="margin-bottom:12px">
 MQ-2 offset <input id="o1" type="number"> MQ-135 offset <input id="o2" type="number"> Sound limit <input id="o3" type="number">
 <button onclick="save()">Save</button><button onclick="fetch('/calibrate')">Recalibrate gas (clean air)</button></div>
+<div class="card">
+<div class="name" style="margin-bottom:8px">Live Server &amp; Wi-Fi</div>
+<div class="sub" id="net" style="margin-bottom:10px">Loading status…</div>
+<div class="row" style="margin-bottom:8px">
+Server URL <input id="surl" type="text" style="width:290px">
+Ingest Key <input id="skey" type="text" style="width:180px">
+Hash Salt <input id="ssalt" type="text" style="width:140px">
+</div>
+<div class="row">
+<button onclick="saveSrv()">Save Server</button>
+<button onclick="pushNow()">Push Now</button>
+<button onclick="resetWifi()" style="background:#f97316">Change Wi-Fi</button>
+</div></div>
 </div><script>
-const $=id=>document.getElementById(id),MAX=120,H={a:[],b:[],c:[]},cv=$('c'),cx=cv.getContext('2d');let init=false;
+const $=id=>document.getElementById(id),MAX=120,H={a:[],b:[],c:[]},cv=$('c'),cx=cv.getContext('2d');let init=false,sinit=false;
 function ago(s){return s<0?'never':s<60?s+'s ago':Math.floor(s/60)+'m ago'}
 function st(id,cls,txt){const e=$(id);e.className='st '+cls;e.textContent=txt}
 function draw(){const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=220*devicePixelRatio,y=v=>h-v/1023*h;cx.clearRect(0,0,w,h);
@@ -185,8 +225,14 @@ const vr=d.vibAgo>=0&&d.vibAgo<3;$('vib').textContent=d.vibCount;vr?st('vibs','b
 if(!init){$('o1').value=d.mq2Off;$('o2').value=d.mq135Off;$('o3').value=d.sndLim;init=true}
 H.a.push(d.mq2);H.b.push(d.mq135);H.c.push(d.sound);for(const k in H)if(H[k].length>MAX)H[k].shift();draw()}
 catch(e){$('sub').textContent='Connection lost…'}}
+async function pollStatus(){try{const s=await(await fetch('/status')).json();
+$('net').textContent=(s.wifi_ok?'Wi-Fi: '+s.ssid+' ('+s.ip+')':'Wi-Fi: Disconnected')+' · Buffered: '+s.buffered_records+' · Next push: '+Math.max(0,s.next_push_in_s)+'s · Last: HTTP '+s.last_push_code+' ('+s.last_push_msg+')';
+if(!sinit){$('surl').value=s.server;$('skey').value=s.ingest_key;$('ssalt').value=s.hash_salt;sinit=true}}catch(e){}}
 function save(){fetch(`/settings?mq2=${$('o1').value}&mq135=${$('o2').value}&sound=${$('o3').value}`)}
-setInterval(poll,500);poll();onresize=draw;
+async function saveSrv(){const u=encodeURIComponent($('surl').value.trim()),k=encodeURIComponent($('skey').value.trim()),a=encodeURIComponent($('ssalt').value.trim());await fetch(`/server?url=${u}&key=${k}&salt=${a}`);pollStatus()}
+async function pushNow(){$('net').textContent='Pushing to server…';await fetch('/push');pollStatus()}
+function resetWifi(){if(confirm('Reset saved Wi-Fi and open MQ2-Setup portal?'))fetch('/wifi-reset')}
+setInterval(poll,500);setInterval(pollStatus,5000);poll();pollStatus();onresize=draw;
 </script></body></html>
 )HTML";
 
@@ -267,7 +313,7 @@ void hashMac(const uint8_t* mac, char* out) {
   snprintf(txt, sizeof(txt), "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   br_sha256_context ctx; uint8_t h[32];
   br_sha256_init(&ctx);
-  br_sha256_update(&ctx, HASH_SALT, strlen(HASH_SALT));
+  br_sha256_update(&ctx, cfg.hashSalt, strlen(cfg.hashSalt));
   br_sha256_update(&ctx, txt, strlen(txt));
   br_sha256_out(&ctx, h);
   for (int i = 0; i < 6; i++) sprintf(out + i * 2, "%02x", h[i]);   // 12 hex chars, same as the server
@@ -353,7 +399,7 @@ String buildPayload(int count) {
 // Sends everything in the buffer, 30 records per request. Returns true if the buffer is empty.
 bool pushAll() {
   if (WiFi.status() != WL_CONNECTED) { lastPushMsg = "WiFi not connected"; return false; }
-  bool https = strncmp(SERVER_URL, "https://", 8) == 0;
+  bool https = strncmp(cfg.serverUrl, "https://", 8) == 0;
   while (recordCount > 0 || scanPending) {
     int count = recordCount < 30 ? recordCount : 30;
     String body = buildPayload(count);
@@ -365,15 +411,15 @@ bool pushAll() {
     if (https) {
       secure.reset(new BearSSL::WiFiClientSecure);
       secure->setInsecure();            // no certificate check (keeps firmware simple; data is not secret)
-      ok = http.begin(*secure, SERVER_URL);
+      ok = http.begin(*secure, cfg.serverUrl);
     } else {
-      ok = http.begin(plain, SERVER_URL);
+      ok = http.begin(plain, cfg.serverUrl);
     }
     if (!ok) { lastPushMsg = "bad SERVER_URL"; return false; }
     http.setTimeout(15000);
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Accept", "application/json");
-    http.addHeader("X-Api-Key", INGEST_KEY);
+    http.addHeader("X-Api-Key", cfg.ingestKey);
     int code = http.POST(body);
     String resp = code > 0 ? http.getString() : http.errorToString(code);
     http.end();
@@ -392,16 +438,25 @@ bool pushAll() {
   return true;
 }
 
+String escJson(String s) {
+  s.replace("\\", "\\\\"); s.replace("\"", "\\\""); s.replace("\n", " ");
+  return s;
+}
+
 void handleStatus() {
   String j = "{\"device_id\":\"" + deviceId + "\",\"fw\":\"" + FW_VERSION + "\",\"mac\":\"" + WiFi.macAddress() + "\"";
+  j += ",\"wifi_ok\":" + String(WiFi.status() == WL_CONNECTED ? "true" : "false");
+  j += ",\"ssid\":\"" + escJson(WiFi.SSID()) + "\"";
   j += ",\"ip\":\"" + WiFi.localIP().toString() + "\",\"rssi\":" + String(WiFi.RSSI());
   j += ",\"time_synced\":" + String(nowEpoch() ? "true" : "false") + ",\"uptime_s\":" + String(millis() / 1000);
   j += ",\"buffered_records\":" + String(recordCount) + ",\"dropped_records\":" + String(droppedRecords);
   j += ",\"wifi_devices\":" + String(wifiDevices) + ",\"scanning\":" + String(sc.active ? "true" : "false");
   j += ",\"next_push_in_s\":" + String((long)(nextPushAt - millis()) / 1000);
   j += ",\"last_push_code\":" + String(lastPushCode) + ",\"last_push_ok\":" + String(lastPushOkEpoch);
-  String msg = lastPushMsg; msg.replace("\\", "\\\\"); msg.replace("\"", "\\\""); msg.replace("\n", " ");
-  j += ",\"last_push_msg\":\"" + msg + "\",\"server\":\"" + String(SERVER_URL) + "\"}";
+  j += ",\"last_push_msg\":\"" + escJson(lastPushMsg) + "\"";
+  j += ",\"server\":\"" + escJson(String(cfg.serverUrl)) + "\"";
+  j += ",\"ingest_key\":\"" + escJson(String(cfg.ingestKey)) + "\"";
+  j += ",\"hash_salt\":\"" + escJson(String(cfg.hashSalt)) + "\"}";
   server.send(200, "application/json", j);
 }
 
@@ -449,12 +504,31 @@ void setup() {
   digitalWrite(LED_BUILTIN, HIGH);
   attachInterrupt(digitalPinToInterrupt(VIB_PIN), onVibration, RISING);
 
+  loadConfig();
+  static bool shouldSaveCfg = false;
+  shouldSaveCfg = false;
+
   WiFi.hostname(HOSTNAME);
   WiFi.setPhyMode(WIFI_PHY_MODE_11G);  // 802.11n on ESP8266 + some TP-Link routers = unreachable board
   WiFiManager wm;
   wm.setConfigPortalTimeout(300);
+  wm.setSaveConfigCallback([]() { shouldSaveCfg = true; });
+  WiFiManagerParameter pUrl("url", "Server URL", cfg.serverUrl, sizeof(cfg.serverUrl) - 1);
+  WiFiManagerParameter pKey("key", "Ingest Key", cfg.ingestKey, sizeof(cfg.ingestKey) - 1);
+  WiFiManagerParameter pSalt("salt", "Hash Salt", cfg.hashSalt, sizeof(cfg.hashSalt) - 1);
+  wm.addParameter(&pUrl);
+  wm.addParameter(&pKey);
+  wm.addParameter(&pSalt);
+
   Serial.printf("Connecting... if no saved WiFi, join '%s' (pass %s)\n", AP_SSID, AP_PASS);
   if (!wm.autoConnect(AP_SSID, AP_PASS)) { Serial.println("Setup timed out, restarting"); ESP.restart(); }
+
+  if (shouldSaveCfg) {
+    if (strlen(pUrl.getValue()))  strlcpy(cfg.serverUrl, pUrl.getValue(), sizeof(cfg.serverUrl));
+    if (strlen(pKey.getValue()))  strlcpy(cfg.ingestKey, pKey.getValue(), sizeof(cfg.ingestKey));
+    if (strlen(pSalt.getValue())) strlcpy(cfg.hashSalt, pSalt.getValue(), sizeof(cfg.hashSalt));
+    saveConfig();
+  }
 
   // Also run own WiFi so phone can connect directly (bypasses router): http://192.168.4.1
   WiFi.mode(WIFI_AP_STA);
@@ -468,12 +542,27 @@ void setup() {
   if (MDNS.begin(HOSTNAME)) { MDNS.addService("http", "tcp", 80); Serial.printf("   or: http://%s.local\n", HOSTNAME); }
 
   configTime(0, 0, "pool.ntp.org", "time.google.com");   // UTC epoch for record timestamps
-  Serial.printf("Pushing to %s every %lu min\n", SERVER_URL, PUSH_INTERVAL_MS / 60000);
+  Serial.printf("Pushing to %s every %lu min\n", cfg.serverUrl, PUSH_INTERVAL_MS / 60000);
 
   server.on("/", []() { server.send_P(200, "text/html", PAGE); });
   server.on("/data", handleData);
   server.on("/status", handleStatus);
   server.on("/push", handlePushNow);
+  server.on("/server", []() {
+    if (server.hasArg("url") && server.arg("url").length())   strlcpy(cfg.serverUrl, server.arg("url").c_str(), sizeof(cfg.serverUrl));
+    if (server.hasArg("key") && server.arg("key").length())   strlcpy(cfg.ingestKey, server.arg("key").c_str(), sizeof(cfg.ingestKey));
+    if (server.hasArg("salt") && server.arg("salt").length()) strlcpy(cfg.hashSalt, server.arg("salt").c_str(), sizeof(cfg.hashSalt));
+    saveConfig();
+    server.send(200, "text/plain", "ok");
+  });
+  server.on("/wifi-reset", []() {
+    server.send(200, "text/plain", "Resetting WiFi...");
+    delay(300);
+    WiFiManager wm;
+    wm.resetSettings();
+    delay(300);
+    ESP.restart();
+  });
   server.on("/calibrate", []() { calibrate(); server.send(200, "text/plain", "ok"); });
   server.on("/settings", []() {
     int a = server.arg("mq2").toInt(), b = server.arg("mq135").toInt(), c = server.arg("sound").toInt();
