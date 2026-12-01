@@ -30,15 +30,19 @@
 </header>
 
 <nav class="app-nav" role="tablist" aria-label="Sections">
-  <button role="tab" data-view="overview" aria-selected="true" data-i18n="nav.overview"></button>
-  <button role="tab" data-view="insights" data-i18n="nav.insights"></button>
-  <button role="tab" data-view="signals" data-i18n="nav.signals"></button>
-  <button role="tab" data-view="study" data-i18n="nav.study"></button>
-  <button role="tab" data-view="data" data-i18n="nav.data"></button>
+  <a href="#overview" role="tab" data-view="overview" aria-selected="true" data-i18n="nav.overview"></a>
+  <a href="#insights" role="tab" data-view="insights" data-i18n="nav.insights"></a>
+  <a href="#signals" role="tab" data-view="signals" data-i18n="nav.signals"></a>
+  <a href="#study" role="tab" data-view="study" data-i18n="nav.study"></a>
+  <a href="#data" role="tab" data-view="data" data-i18n="nav.data"></a>
 </nav>
 
 {{-- ============ OVERVIEW ============ --}}
 <section class="view active" id="view-overview" aria-label="Overview">
+  <div class="controls" id="hiddenBar" style="margin-bottom:12px;display:none">
+    <span class="sub" id="hiddenCount"></span>
+    <button class="btn ghost" id="toggleHiddenBtn" type="button" style="padding:4px 10px;font-size:12px"></button>
+  </div>
   <div class="rooms" id="rooms"></div>
 </section>
 

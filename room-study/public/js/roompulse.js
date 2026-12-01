@@ -9,12 +9,17 @@
   const fmtFull = t => new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const ago = s => s < 60 ? s + 's ago' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago';
 
+  const VIEWS = ['overview', 'insights', 'signals', 'study', 'data'];
+  const HIDDEN_KEY = 'rp_hidden_devices';
+  const loadHidden = () => { try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]')); } catch { return new Set(); } };
+  const saveHidden = set => { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...set])); } catch {} };
+
   const I18N = {
     en: {
       loading: 'Loading…', refresh: 'Refresh', logout: 'Log out',
       'nav.overview': 'Overview', 'nav.insights': 'Insights', 'nav.signals': 'Signals & Logs',
       'nav.study': 'HCI Study', 'nav.data': 'Data & Devices',
-      'tier.1': 'Status', 'tier.2': 'Summary', 'tier.3': 'Explain', 'tier.4': 'Full',
+      'tier.1': 'Raw Data', 'tier.2': 'Summary', 'tier.3': 'Advice', 'tier.4': 'Explainable',
       'signals.title': 'Signals', 'chart.gas': 'Gas & air quality',
       'chart.gas.d': 'Average raw value per minute (0–1023), higher = more gas/pollution',
       'chart.sound': 'Sound level', 'chart.sound.d': 'Loudest moment in each minute',
@@ -31,14 +36,14 @@
       'note.title': 'Ground-truth note', 'note.room': 'Room', 'note.people': 'People in room',
       'note.activity': 'Activity', 'note.note': 'Note', 'note.save': 'Save note',
       'note.help': 'Notes are timestamped now and appear as dashed markers on the charts.',
-      'devices.title': 'Devices', 'devices.help': 'New boards appear automatically after their first push.',
+      'devices.title': 'Devices', 'devices.help': 'New boards appear automatically after their first push. You can hide test/unused boards from Overview.',
       'export.title': 'Export & API',
     },
     bn: {
       loading: 'লোড হচ্ছে…', refresh: 'রিফ্রেশ', logout: 'লগ আউট',
       'nav.overview': 'সারসংক্ষেপ', 'nav.insights': 'ইনসাইটস', 'nav.signals': 'সিগন্যাল ও লগ',
       'nav.study': 'গবেষণা', 'nav.data': 'ডাটা ও ডিভাইস',
-      'tier.1': 'স্ট্যাটাস', 'tier.2': 'সারাংশ', 'tier.3': 'ব্যাখ্যা', 'tier.4': 'সম্পূর্ণ',
+      'tier.1': 'র ডাটা', 'tier.2': 'সারাংশ', 'tier.3': 'পরামর্শ', 'tier.4': 'ব্যাখ্যাসহ',
       'signals.title': 'সিগন্যাল', 'chart.gas': 'গ্যাস ও বায়ুর মান',
       'chart.gas.d': 'প্রতি মিনিটের গড় মান (০–১০২৩)',
       'chart.sound': 'শব্দের মাত্রা', 'chart.sound.d': 'প্রতি মিনিটের সর্বোচ্চ শব্দ',
@@ -60,10 +65,51 @@
     }
   };
 
-  let lang = 'en', minutes = 360, device = '', summary = null, lastReadings = [], ingestRows = [], logTab = 'ingest', tier = 4, chartSeq = 0;
+  const REC_COPY = {
+    en: {
+      check_sensor: ['Check sensor connection', 'Data quality is reduced or the node is offline.'],
+      gas_check: ['High gas/smoke spike detected', 'Inspect the room immediately and open windows/doors.'],
+      ventilate: ['Ventilate the room', 'Air quality (MQ-135) is elevated compared to this room\'s clean-air baseline.'],
+      reduce_noise: ['Elevated noise level', 'Sound peaks are noticeably above the room\'s quiet baseline.'],
+      lights_off: ['Room appears empty', 'No recent motion or Wi-Fi activity detected; lights/AC can be turned off.'],
+      all_clear: ['Conditions look comfortable', 'Air quality, noise, and activity are within normal range.'],
+    },
+    bn: {
+      check_sensor: ['সেন্সর সংযোগ পরীক্ষা করুন', 'ডাটা কম আসছে অথবা ডিভাইস অফলাইন।'],
+      gas_check: ['গ্যাস/ধোঁয়ার মাত্রা বেশি', 'দ্রুত রুম পরীক্ষা করুন এবং জানালা-দরজা খুলুন।'],
+      ventilate: ['রুমে বায়ু চলাচল বাড়ান', 'রুমের স্বাভাবিক বেসলাইনের তুলনায় বায়ুর মান কমেছে।'],
+      reduce_noise: ['শব্দের মাত্রা বেশি', 'স্বাভাবিক শান্ত অবস্থার তুলনায় শব্দ বেশি।'],
+      lights_off: ['রুম খালি মনে হচ্ছে', 'সাম্প্রতিক নড়াচড়া নেই; অপ্রয়োজনীয় লাইট/এসি বন্ধ করা যেতে পারে।'],
+      all_clear: ['রুমের পরিবেশ স্বাভাবিক', 'বায়ু, শব্দ ও পরিবেশ আরামদায়ক আছে।'],
+    }
+  };
+
+  const ISSUE_COPY = {
+    en: {
+      offline: p => `Device offline (${p.minutes ?? '?'} min since last push)`,
+      no_recent_data: () => 'No readings in the last 15 minutes',
+      gaps: p => `${p.percent}% missing minutes in the last 15m window`,
+      clock_estimated: () => 'Timestamps estimated from uptime (NTP not synced)',
+      sensor_fault: p => `${p.sensor} reading pinned at extreme value — check wiring`,
+      no_wifi_scan: () => 'No Wi-Fi occupancy scan available yet',
+    },
+    bn: {
+      offline: p => `ডিভাইস অফলাইন (${p.minutes ?? '?'} মিনিট আগে শেষ ডাটা)`,
+      no_recent_data: () => 'গত ১৫ মিনিটে কোনো ডাটা নেই',
+      gaps: p => `গত ১৫ মিনিটে ${p.percent}% ডাটা অনুপস্থিত`,
+      clock_estimated: () => 'সময় আপটাইম থেকে অনুমান করা হয়েছে',
+      sensor_fault: p => `${p.sensor} সেন্সরের সংযোগ পরীক্ষা করুন`,
+      no_wifi_scan: () => 'ওয়াইফাই স্ক্যান ডাটা এখনো আসেনি',
+    }
+  };
+
+  let lang = 'en', minutes = 360, device = '', summary = null, lastReadings = [], ingestRows = [],
+    logTab = 'ingest', tier = 4, chartSeq = 0, hidden = loadHidden(), showHidden = false,
+    activeView = 'overview', studySession = null, tierOpenedAt = Date.now();
 
   function applyI18n() {
     const dict = I18N[lang] || I18N.en;
+    document.body.classList.toggle('bn', lang === 'bn');
     $$('[data-i18n]').forEach(el => {
       const k = el.getAttribute('data-i18n');
       if (dict[k]) el.textContent = dict[k];
@@ -73,8 +119,7 @@
 
   async function call(method, path, body) {
     const res = await fetch(base + '/' + path, {
-      method,
-      credentials: 'same-origin',
+      method, credentials: 'same-origin',
       headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -82,7 +127,31 @@
     return res.json();
   }
   const get = path => call('GET', 'data/' + path);
+  const logEvent = (event, extra = {}) => {
+    if (!studySession) return;
+    call('POST', 'study/events', {
+      events: [{ participant_id: studySession.id, tier, device_id: device || null, event, ...extra }],
+    }).catch(() => {});
+  };
 
+  // ---------- Hash-linked tabs ----------
+  function viewFromHash() {
+    const h = location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
+    return VIEWS.includes(h) ? h : 'overview';
+  }
+
+  function setView(v, updateHash = true) {
+    if (!VIEWS.includes(v)) v = 'overview';
+    activeView = v;
+    $$('.app-nav [role=tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.view === v));
+    $$('.view').forEach(sec => sec.classList.toggle('active', sec.id === 'view-' + v));
+    if (updateHash && location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+    if (v === 'signals') loadSeries();
+    if (v === 'insights') loadInsights();
+    if (v === 'study') loadStudy();
+  }
+
+  // ---------- Charts ----------
   function niceMax(v, min) {
     v = Math.max(v, min);
     const p = Math.pow(10, Math.floor(Math.log10(v)));
@@ -220,35 +289,194 @@
   }
 
   async function loadLogs() {
-    try { const res = await get('ingest-log?limit=150'); ingestRows = res.rows || []; renderLogs(); } catch (e) {}
+    try { const res = await get('ingest-log?limit=150'); ingestRows = res.rows || []; renderLogs(); } catch {}
+  }
+
+  // ---------- Insights (4 HCI Tiers) ----------
+  function renderEvidence(ev, base) {
+    if (!ev || !ev.length) return '';
+    return '<ul>' + ev.map(e => {
+      if (e.signal === 'motion') return `<li><b>Motion:</b> ${e.value}/${e.of} min active (${e.votes ? 'occupied' : 'still'})</li>`;
+      if (e.signal === 'sound') return `<li><b>Sound:</b> ${e.value} ${e.unit ? e.unit + '/' + e.of : ''}${e.baseline ? ` vs quiet baseline ${e.baseline}` : ''}${e.ratio ? ` (${e.ratio}×)` : ''}</li>`;
+      if (e.signal === 'wifi') return `<li><b>Wi-Fi:</b> ${e.value} device(s) (floor ${e.baseline ?? 0})</li>`;
+      if (e.signal === 'mq135' || e.signal === 'mq2') {
+        const pct = e.baseline ? Math.min(100, Math.round(e.value / Math.max(1, e.baseline * 2) * 100)) : 0;
+        const bPct = e.baseline ? 50 : 0;
+        return `<li><b>${e.signal.toUpperCase()}:</b> ${e.value}${e.baseline ? ` vs baseline ${e.baseline} (${e.ratio}×)` : ''}${e.trend_per_10min ? `, trend ${e.trend_per_10min > 0 ? '+' : ''}${e.trend_per_10min}/10m` : ''}
+          ${e.baseline ? `<div class="cmp"><span class="bar"><i style="width:${pct}%"></i><b style="left:${bPct}%"></b></span><span>baseline</span></div>` : ''}</li>`;
+      }
+      if (e.signal === 'air' || e.signal === 'noise') return `<li><b>${e.signal}:</b> ${e.level} (penalty −${e.penalty})</li>`;
+      if (e.code) return `<li>${esc((ISSUE_COPY[lang]?.[e.code] || ISSUE_COPY.en[e.code] || (() => e.code))(e.params || {}))}</li>`;
+      return `<li>${esc(JSON.stringify(e))}</li>`;
+    }).join('') + '</ul>';
   }
 
   async function loadInsights() {
-    if (!device) return;
+    if (!device) { $('#insBody').innerHTML = '<div class="card muted">Select a device first.</div>'; return; }
     try {
       const res = await get(`insights?device=${encodeURIComponent(device)}`);
-      $('#insTitle').textContent = (res.room || res.device_id || device) + ` · Tier ${tier}`;
-      const cards = (res.insights || []).map(it => {
-        const badge = it.level ? `<span class="pill ${it.level === 'good' ? 'ok' : it.level === 'warn' ? 'warn' : 'err'}">${esc(it.level)}</span>` : '';
-        const why = tier >= 3 && it.explanation ? `<p class="muted" style="margin:6px 0 0">${esc(it.explanation)}</p>` : '';
-        const action = tier >= 4 && it.action ? `<p style="margin:6px 0 0;font-weight:600">${esc(it.action)}</p>` : '';
-        return `<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(it.title || it.key || 'Insight')}</b>${badge}</div>${tier >= 2 && it.summary ? `<p style="margin:6px 0 0">${esc(it.summary)}</p>` : ''}${why}${action}</div>`;
-      }).join('');
-      $('#insBody').innerHTML = cards || `<div class="card muted">${esc(res.message || 'Insights will appear once readings arrive.')}</div>`;
-    } catch (e) { $('#insBody').innerHTML = '<div class="card muted">Insights unavailable</div>'; }
+      const title = res.room || res.device_id || device;
+      $('#insTitle').textContent = `${title} · Tier ${tier} (${I18N[lang]['tier.' + tier] || ''})`;
+      const q = res.quality || { score: 0, coverage: 0, issues: [] };
+      const issuesHtml = (q.issues || []).map(i => (ISSUE_COPY[lang]?.[i.code] || ISSUE_COPY.en[i.code] || (() => i.code))(i.params || {})).join(' · ');
+      let html = `<div class="quality ${q.issues?.length ? '' : 'ok'}">
+        <div><b>Data quality: ${Math.round((q.score || 0) * 100)}%</b> (${Math.round((q.coverage || 0) * 100)}% of last ${res.window_min || 15}m)
+        ${issuesHtml ? `<div style="margin-top:2px">${esc(issuesHtml)}</div>` : ''}</div></div>`;
+
+      const st = res.states || {}, l = res.latest;
+      if (tier === 1) {
+        html += l ? `<div class="states">
+          <div class="card state"><div class="k">MQ-2 Gas</div><div class="v">${l.mq2_avg}</div><div class="m">max ${l.mq2_max}</div></div>
+          <div class="card state"><div class="k">MQ-135 Air</div><div class="v">${l.mq135_avg}</div><div class="m">max ${l.mq135_max}</div></div>
+          <div class="card state"><div class="k">Sound Peak</div><div class="v">${l.sound_max}</div><div class="m">avg ${l.sound_avg}</div></div>
+          <div class="card state"><div class="k">Motion / Vib</div><div class="v">${l.motion_s}s</div><div class="m">${l.vib_events} vib</div></div>
+          <div class="card state"><div class="k">Wi-Fi Devices</div><div class="v">${l.wifi_devices ?? '—'}</div><div class="m">RSSI ${l.rssi ?? '—'} dBm</div></div>
+        </div>` : '<div class="card muted">No recent readings in the last 15 minutes.</div>';
+      } else {
+        if (st.occupancy) {
+          html += `<div class="states">
+            <div class="card state"><div class="k">Occupancy</div><div class="v lv-${st.occupancy.state}">${esc(st.occupancy.state)}</div><div class="m">~${st.occupancy.people_estimate} people · ${Math.round(st.occupancy.confidence * 100)}% conf</div></div>
+            <div class="card state"><div class="k">Air Quality</div><div class="v lv-${st.air.level}">${esc(st.air.level)}</div><div class="m">${st.air.gas_alert ? 'GAS SPIKE!' : Math.round(st.air.confidence * 100) + '% conf'}</div></div>
+            <div class="card state"><div class="k">Noise</div><div class="v lv-${st.noise.level}">${esc(st.noise.level)}</div><div class="m">${st.noise.loud_minutes} loud min · ${Math.round(st.noise.confidence * 100)}% conf</div></div>
+            <div class="card state"><div class="k">Comfort Index</div><div class="v lv-${st.comfort.level}">${st.comfort.score}/100</div><div class="m">${esc(st.comfort.level)}</div></div>
+          </div>`;
+        } else {
+          html += '<div class="card muted">No recent readings in the last 15 minutes to infer room states.</div>';
+        }
+      }
+
+      if (tier >= 3) {
+        const recs = res.recommendations || [];
+        html += '<div class="recs">' + recs.map(r => {
+          const [t, b] = (REC_COPY[lang]?.[r.code] || REC_COPY.en[r.code] || [r.code, '']);
+          const conf = tier >= 4 && r.confidence != null ? `<span class="conf"><span class="meter"><i style="width:${Math.round(r.confidence * 100)}%"></i></span>${Math.round(r.confidence * 100)}%</span>` : '';
+          const why = tier >= 4 && r.evidence?.length ? `<details class="why"><summary>Why?</summary>${renderEvidence(r.evidence, res.baseline)}</details>` : '';
+          return `<div class="card rec ${esc(r.severity || 'info')}">
+            <div class="rec-title">${esc(t)} ${conf}</div>
+            <div class="rec-body">${esc(b)}</div>
+            ${why}
+            <div class="fb"><span>Was this helpful?</span>
+              <button data-v="correct" data-c="${esc(r.code)}">Accurate</button>
+              <button data-v="wrong" data-c="${esc(r.code)}">Wrong</button>
+              <button data-v="normal" data-c="${esc(r.code)}">Normal here</button>
+            </div>
+          </div>`;
+        }).join('') + '</div>';
+      }
+
+      $('#insBody').innerHTML = html;
+      $$('#insBody details.why').forEach(d => d.addEventListener('toggle', () => {
+        if (d.open) logEvent('explain_open');
+      }));
+      $$('#insBody .fb button').forEach(btn => btn.onclick = async () => {
+        btn.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+        await call('POST', 'study/feedback', {
+          participant_id: studySession?.id || null,
+          device_id: device, tier, insight_code: btn.dataset.c, verdict: btn.dataset.v,
+        }).catch(() => {});
+      });
+    } catch {
+      $('#insBody').innerHTML = '<div class="card muted">Insights unavailable for this device.</div>';
+    }
   }
 
+  // ---------- Overview Room Cards (with Comfort Ring & Hide Support) ----------
+  function renderOverview() {
+    const s = summary, now = s.server_time;
+    const allDevs = s.devices || [];
+    const hiddenCount = allDevs.filter(d => hidden.has(d.device_id)).length;
+    $('#hiddenBar').style.display = hiddenCount ? 'flex' : 'none';
+    $('#hiddenCount').textContent = `${hiddenCount} device(s) hidden`;
+    $('#toggleHiddenBtn').textContent = showHidden ? 'Hide hidden devices' : `Show hidden (${hiddenCount})`;
+
+    const visible = allDevs.filter(d => showHidden || !hidden.has(d.device_id));
+    $('#rooms').innerHTML = visible.map(d => {
+      const l = d.latest, sc = d.scan, isHid = hidden.has(d.device_id);
+      const stColor = !d.enabled ? 'var(--annot)' : d.online ? 'var(--good)' : 'var(--crit)';
+      const stLabel = !d.enabled ? 'Disabled' : d.online ? 'Online' : 'Offline';
+      const airOk = l && d.mq135_base ? Math.max(0, 100 - Math.max(0, Math.round((l.mq135_avg / Math.max(1, d.mq135_base) - 1) * 100))) : (l ? 85 : 0);
+      const ringCol = airOk >= 80 ? 'var(--good)' : airOk >= 55 ? 'var(--warn)' : 'var(--crit)';
+      return `<div class="card room" data-id="${esc(d.device_id)}" tabindex="0" style="${isHid ? 'opacity:.6' : ''}">
+        <div class="room-head">
+          <div>
+            <div class="room-title">${esc(d.room || d.name || d.device_id)}${isHid ? ' <span class="pill warn">Hidden</span>' : ''}</div>
+            <div class="room-sub"><code>${esc(d.device_id)}</code> · <span style="color:${stColor};font-weight:600">${stLabel}</span> · ${d.last_seen_unix ? ago(now - d.last_seen_unix) : 'never'}</div>
+          </div>
+          <div class="ring" style="--p:${airOk};--ring:${ringCol}"><span>${l ? airOk : '—'}</span></div>
+        </div>
+        ${l ? `<div class="chips">
+          <span class="chip">MQ-2: ${l.mq2_avg}</span>
+          <span class="chip">MQ-135: ${l.mq135_avg}</span>
+          <span class="chip">Sound: ${l.sound_max}</span>
+          <span class="chip">${l.motion_s > 0 ? 'Motion ' + l.motion_s + 's' : 'Still'}</span>
+          <span class="chip">Wi-Fi: ${sc ? sc.people_devices : (l.wifi_devices ?? '—')}</span>
+        </div>` : '<div class="muted" style="font-size:13px">Waiting for first sensor push…</div>'}
+        <div class="room-rec" style="justify-content:space-between;align-items:center">
+          <span class="sub">${l ? 'Latest ' + ago(now - l.ts_unix) : 'No data yet'}</span>
+          <span class="controls">
+            <button class="btn ghost r-sig" type="button" style="padding:4px 9px;font-size:12px">Signals</button>
+            <button class="btn ghost r-hide" type="button" style="padding:4px 9px;font-size:12px">${isHid ? 'Unhide' : 'Hide'}</button>
+          </span>
+        </div>
+      </div>`;
+    }).join('') || '<div class="card">No visible devices. Click "Show hidden" above or wait for a board to push.</div>';
+
+    $$('#rooms .room').forEach(card => {
+      const id = card.dataset.id;
+      card.onclick = e => {
+        if (e.target.closest('button')) return;
+        device = id; renderSummary(); setView('insights');
+      };
+      card.querySelector('.r-sig').onclick = () => { device = id; renderSummary(); setView('signals'); };
+      card.querySelector('.r-hide').onclick = () => {
+        hidden.has(id) ? hidden.delete(id) : hidden.add(id);
+        saveHidden(hidden);
+        if (device === id && hidden.has(id)) device = '';
+        renderSummary();
+      };
+    });
+  }
+
+  // ---------- Study ----------
   async function loadStudy() {
     try {
       const s = await get('study');
       $('#participants tbody').innerHTML = (s.participants || []).map(p => `<tr>
         <td><b>${esc(p.code)}</b></td><td>${esc(p.group || '—')}</td><td>${esc((p.tier_order || []).join(' → '))}</td>
-        <td>${p.step ?? 0}/4</td><td>${esc(p.language)}</td><td></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No participants yet</td></tr>';
-      $('#resultsTable tbody').innerHTML = (s.summary || []).map(r => `<tr>
-        <td>Tier ${r.tier}</td><td>${r.n}</td><td>${r.sus ?? '—'}</td><td>${r.trust ?? '—'}</td><td>${r.understand ?? '—'}</td><td>${r.time_s ?? '—'}s</td><td>${r.helpful ?? '—'}</td><td></td></tr>`).join('') || '<tr><td colspan="8" class="muted">No responses yet</td></tr>';
-    } catch (e) {}
+        <td>${p.completed_at ? 'Done (4/4)' : (p.current_step ?? 0) + '/4'}</td><td>${esc(p.language)}</td>
+        <td>${p.completed_at ? '' : `<button class="btn ghost p-go" data-id="${p.id}" style="padding:4px 10px;font-size:12px">Launch</button>`}</td>
+      </tr>`).join('') || '<tr><td colspan="6" class="muted">No participants yet</td></tr>';
+
+      $('#resultsTable tbody').innerHTML = (s.by_tier || []).map(r => `<tr>
+        <td>Tier ${r.tier}</td><td>${r.n}</td>
+        <td>${r.sus ? r.sus.mean : '—'}</td><td>${r.trust ? r.trust.mean : '—'}</td>
+        <td>${r.understanding ? r.understanding.mean : '—'}</td><td>${r.seconds ? r.seconds.mean + 's' : '—'}</td>
+        <td>${r.feedback ? r.feedback.correct + '/' + r.feedback.total : '0/0'}</td><td>${r.explain_opens ?? 0}</td>
+      </tr>`).join('') || '<tr><td colspan="8" class="muted">No responses yet</td></tr>';
+
+      $$('.p-go').forEach(b => b.onclick = () => {
+        const p = s.participants.find(x => String(x.id) === b.dataset.id);
+        if (p) startParticipantSession(p);
+      });
+    } catch {}
   }
 
+  function startParticipantSession(p) {
+    studySession = p;
+    lang = p.language || 'en';
+    applyI18n();
+    document.body.classList.add('participant');
+    const step = p.current_step || 0;
+    tier = (p.tier_order || [1, 2, 3, 4])[step] || 4;
+    tierOpenedAt = Date.now();
+    $('#studyBanner').hidden = false;
+    $('#sbTitle').textContent = `Participant ${p.code} · Step ${step + 1} of 4 (Tier ${tier})`;
+    $('#sbSub').textContent = 'Review the room state, then click Complete Step to answer the short questionnaire.';
+    $('#sbDone').textContent = 'Complete Step';
+    setView('insights', false);
+  }
+
+  // ---------- Series & Summary ----------
   async function loadSeries() {
     if (!device) return;
     const t1 = Math.floor(Date.now() / 1000), t0 = t1 - minutes * 60;
@@ -277,34 +505,28 @@
 
   function renderSummary() {
     const s = summary, now = s.server_time, sel = $('#device');
-    if (!device && s.devices.length) device = s.devices[0].device_id;
-    sel.innerHTML = s.devices.map(d => `<option value="${esc(d.device_id)}" ${d.device_id === device ? 'selected' : ''}>${esc(d.name || d.device_id)}${d.room ? ' · ' + esc(d.room) : ''}</option>`).join('');
+    const visible = s.devices.filter(d => showHidden || !hidden.has(d.device_id));
+    if ((!device || (!showHidden && hidden.has(device))) && visible.length) device = visible[0].device_id;
+    else if (!device && s.devices.length) device = s.devices[0].device_id;
+
+    sel.innerHTML = visible.map(d => `<option value="${esc(d.device_id)}" ${d.device_id === device ? 'selected' : ''}>${esc(d.name || d.device_id)}${d.room ? ' · ' + esc(d.room) : ''}</option>`).join('');
     const cur = s.devices.find(d => d.device_id === device);
     $('#devname').textContent = cur ? '— ' + (cur.name || cur.device_id) + (cur.room ? ', ' + cur.room : '') : '';
     if (cur && !$('#noteRoom').value) $('#noteRoom').value = cur.room || '';
 
-    $('#rooms').innerHTML = s.devices.map(d => {
-      const l = d.latest, sc = d.scan;
-      const status = !d.enabled ? ['var(--annot)', 'Disabled'] : d.online ? ['var(--good)', 'Online'] : ['var(--crit)', 'Offline'];
-      return `<div class="card tile" data-id="${esc(d.device_id)}" aria-current="${d.device_id === device}" tabindex="0">
-        <div class="k">${esc(d.room || 'No room set')} · ${esc(d.name || d.device_id)}</div>
-        <div class="badge" style="margin-top:6px"><span class="dot" style="background:${status[0]}"></span>${status[1]}</div>
-        ${l ? `<div class="v">${l.motion_s > 0 ? 'Motion' : 'Still'} · ${sc ? sc.people_devices + ' WiFi device' + (sc.people_devices === 1 ? '' : 's') : 'no WiFi scan'}</div>
-               <div class="m">MQ-2 ${l.mq2_avg} · MQ-135 ${l.mq135_avg} · sound ${l.sound_max}</div>
-               <div class="m">Latest data ${ago(now - l.ts_unix)} · pushed ${d.last_seen_unix ? ago(now - d.last_seen_unix) : '—'}</div>`
-            : '<div class="m">No readings yet</div>'}</div>`;
-    }).join('') || '<div class="card">No devices yet. Boards register themselves on their first push.</div>';
-    $$('#rooms .tile').forEach(t => t.onclick = () => { device = t.dataset.id; renderSummary(); loadSeries(); loadInsights(); });
-
+    renderOverview();
     renderKpis();
 
-    $('#devices tbody').innerHTML = s.devices.map(d => `<tr data-id="${esc(d.device_id)}">
-      <td><code>${esc(d.device_id)}</code></td><td><input class="f-name" value="${esc(d.name)}" aria-label="Name"></td>
-      <td><input class="f-room" value="${esc(d.room)}" placeholder="e.g. Lab 304" aria-label="Room"></td>
-      <td><span class="badge"><span class="dot" style="background:${d.online ? 'var(--good)' : 'var(--crit)'}"></span>${d.online ? 'Online' : 'Offline'}</span></td>
-      <td>${d.last_seen_unix ? ago(now - d.last_seen_unix) : '—'}</td><td class="n">${d.last_rssi ?? '–'}</td><td>${esc(d.fw)}</td>
-      <td><label><input type="checkbox" class="f-en" ${d.enabled ? 'checked' : ''}> on</label></td>
-      <td><button class="btn ghost f-save">Save</button><span class="ok"></span></td></tr>`).join('');
+    $('#devices tbody').innerHTML = s.devices.map(d => {
+      const isHid = hidden.has(d.device_id);
+      return `<tr data-id="${esc(d.device_id)}" style="${isHid ? 'opacity:.6' : ''}">
+        <td><code>${esc(d.device_id)}</code></td><td><input class="f-name" value="${esc(d.name)}" aria-label="Name"></td>
+        <td><input class="f-room" value="${esc(d.room)}" placeholder="e.g. Lab 304" aria-label="Room"></td>
+        <td><span class="badge"><span class="dot" style="background:${d.online ? 'var(--good)' : 'var(--crit)'}"></span>${d.online ? 'Online' : 'Offline'}</span></td>
+        <td>${d.last_seen_unix ? ago(now - d.last_seen_unix) : '—'}</td><td class="n">${d.last_rssi ?? '–'}</td><td>${esc(d.fw)}</td>
+        <td><label><input type="checkbox" class="f-en" ${d.enabled ? 'checked' : ''}> on</label></td>
+        <td class="controls"><button class="btn ghost f-save">Save</button><button class="btn ghost f-hide" type="button">${isHid ? 'Unhide' : 'Hide'}</button><span class="ok"></span></td></tr>`;
+    }).join('');
     $$('.f-save').forEach(b => b.onclick = async () => {
       const tr = b.closest('tr');
       await call('PATCH', 'devices/' + encodeURIComponent(tr.dataset.id), {
@@ -312,9 +534,16 @@
       });
       tr.querySelector('.ok').textContent = 'Saved'; loadSummary();
     });
+    $$('.f-hide').forEach(b => b.onclick = () => {
+      const id = b.closest('tr').dataset.id;
+      hidden.has(id) ? hidden.delete(id) : hidden.add(id);
+      saveHidden(hidden);
+      if (device === id && hidden.has(id)) device = '';
+      renderSummary();
+    });
 
-    const on = s.devices.filter(d => d.online).length;
-    $('#sub').textContent = `${s.devices.length} device(s), ${on} online · auto-refresh every 60s`;
+    const on = visible.filter(d => d.online).length;
+    $('#sub').textContent = `${visible.length} active device(s), ${on} online · auto-refresh every 60s`;
     $('#counts').textContent = `${s.counts.readings.toLocaleString()} readings · ${s.counts.wifi_scans.toLocaleString()} WiFi scans · ${s.counts.annotations} notes`;
   }
 
@@ -329,13 +558,13 @@
     await Promise.all([loadSeries(), loadInsights()]);
   }
 
-  $$('.app-nav button').forEach(b => b.onclick = () => {
-    $$('.app-nav button').forEach(x => x.setAttribute('aria-selected', x === b));
-    $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + b.dataset.view));
-    if (b.dataset.view === 'signals') loadSeries();
-    if (b.dataset.view === 'insights') loadInsights();
-    if (b.dataset.view === 'study') loadStudy();
+  // ---------- Events ----------
+  $$('.app-nav [role=tab]').forEach(el => el.onclick = e => {
+    e.preventDefault();
+    setView(el.dataset.view, true);
   });
+  window.addEventListener('hashchange', () => setView(viewFromHash(), false));
+
   $$('#tierSeg button').forEach(b => b.onclick = () => {
     $$('#tierSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
     tier = +b.dataset.tier; loadInsights();
@@ -352,7 +581,8 @@
     $('#logFilter').style.display = logTab === 'ingest' ? '' : 'none';
   });
 
-  $('#langBtn').onclick = () => { lang = lang === 'en' ? 'bn' : 'en'; applyI18n(); };
+  $('#toggleHiddenBtn').onclick = () => { showHidden = !showHidden; renderSummary(); };
+  $('#langBtn').onclick = () => { lang = lang === 'en' ? 'bn' : 'en'; applyI18n(); loadInsights(); };
   $('#logFilter').onchange = renderLogs;
   $('#refreshBtn').onclick = refreshAll;
   $('#device').onchange = e => { device = e.target.value; renderSummary(); loadSeries(); loadInsights(); };
@@ -368,12 +598,28 @@
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
     body.consent = true;
-    await call('POST', 'study/participants', body);
+    const p = await call('POST', 'study/participants', body);
     e.target.reset(); loadStudy();
+    if (p && p.id) startParticipantSession(p);
   };
+  $('#sbExit').onclick = () => {
+    studySession = null;
+    document.body.classList.remove('participant');
+    $('#studyBanner').hidden = true;
+    setView('study');
+  };
+  $('#sbDone').onclick = async () => {
+    if (!studySession) return;
+    const secs = Math.round((Date.now() - tierOpenedAt) / 1000);
+    const res = await call('POST', `study/participants/${studySession.id}/advance`, { seconds_on_tier: secs }).catch(() => null);
+    if (res && !res.completed_at) startParticipantSession(res);
+    else { $('#sbExit').click(); }
+  };
+
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(loadSeries, 200); });
 
   applyI18n();
+  setView(viewFromHash(), false);
   refreshAll();
   setInterval(refreshAll, 60000);
 })();

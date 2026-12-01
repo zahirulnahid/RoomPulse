@@ -1,9 +1,9 @@
 /* RoomPulse v3 additions (base tokens live in layout.blade.php) */
 body.bn{font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif}
 .app-nav{display:flex;gap:4px;flex-wrap:wrap;margin:-6px 0 18px;border-bottom:1px solid var(--line)}
-.app-nav button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font:inherit;font-weight:600;color:var(--ink2);cursor:pointer}
-.app-nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--s1)}
-.app-nav button:hover{color:var(--ink)}
+.app-nav button,.app-nav a{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font:inherit;font-weight:600;color:var(--ink2);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.app-nav button[aria-selected=true],.app-nav a[aria-selected=true]{color:var(--ink);border-bottom-color:var(--s1)}
+.app-nav button:hover,.app-nav a:hover{color:var(--ink)}
 .view{display:none}.view.active{display:block}
 .lang{font-weight:600}
 
