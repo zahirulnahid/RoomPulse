@@ -277,13 +277,15 @@
   async function refreshIndex() {
     const res = await req('GET', 'files');
     files = res.files || [];
-    const bibFile = files.find(f => f.path === 'references.bib');
-    if (bibFile) {
+    if (res.bib_content) {
+      bibEntries = parseBibEntries(res.bib_content);
+    } else if (files.some(f => f.path === 'references.bib')) {
       const bibRes = await req('GET', 'file?path=references.bib').catch(() => null);
       if (bibRes) bibEntries = parseBibEntries(bibRes.content);
     }
     renderFileTree();
     updatePreview(res.has_pdf, res.compiler, res.log || '');
+    return res;
   }
 
   function bindEvents() {
@@ -384,8 +386,33 @@
         loaded = true;
         bindEvents();
       }
-      await refreshIndex();
-      if (!dirty) await openFile(currentFile);
+      try {
+        const res = await refreshIndex();
+        if (!dirty) {
+          if (currentFile === 'main.tex' && typeof res?.main_content === 'string') {
+            $('#paperCurrentFile').textContent = 'main.tex';
+            $('#paperCode').value = res.main_content;
+            setStatus('Saved', false);
+            renderFileTree();
+            if (!res.has_pdf && res.compiler === 'none') setPreviewMode('draft');
+            else if (previewMode === 'draft') renderLiveDraft();
+          } else {
+            await openFile(currentFile);
+          }
+        }
+      } catch (err) {
+        const badge = $('#paperCompilerBadge');
+        if (badge) { badge.textContent = 'Load failed'; badge.className = 'pill err'; }
+        setStatus(err.message || 'Load failed', false);
+        const empty = $('#paperPdfEmpty');
+        if (empty) {
+          empty.hidden = false;
+          empty.innerHTML = `<b>Could not load Paper Studio workspace (${esc(err.message)}).</b><br><br>
+            If you just deployed, run <code>/api/deploy?token=YOUR_DEPLOY_TOKEN</code> to refresh Laravel routes/caches, or check server logs.`;
+        }
+        $('#paperLogPre').textContent = err.message || 'Unknown error';
+        $('#paperLogBox').open = true;
+      }
     },
   };
 })();

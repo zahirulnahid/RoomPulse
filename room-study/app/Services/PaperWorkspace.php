@@ -187,20 +187,28 @@ class PaperWorkspace
 
     public function findPdflatex(): ?string
     {
-        $configured = (string) config('roomstudy.paper_pdflatex_bin');
-        if ($configured !== '' && is_executable($configured)) {
-            return $configured;
-        }
-        foreach (['/Library/TeX/texbin/pdflatex', '/usr/local/bin/pdflatex', '/usr/bin/pdflatex'] as $cand) {
-            if (is_executable($cand)) {
-                return $cand;
+        try {
+            $configured = (string) config('roomstudy.paper_pdflatex_bin');
+            if ($configured !== '' && @is_executable($configured)) {
+                return $configured;
             }
-        }
-        $proc = new Process(['which', 'pdflatex']);
-        $proc->run();
-        $found = trim($proc->getOutput());
+            foreach (['/Library/TeX/texbin/pdflatex', '/usr/local/bin/pdflatex', '/usr/bin/pdflatex'] as $cand) {
+                if (@is_executable($cand)) {
+                    return $cand;
+                }
+            }
+            if (function_exists('proc_open')) {
+                $proc = new Process(['which', 'pdflatex']);
+                $proc->run();
+                $found = trim($proc->getOutput());
 
-        return $proc->isSuccessful() && $found !== '' ? $found : null;
+                return $proc->isSuccessful() && $found !== '' ? $found : null;
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return null;
     }
 
     /**
@@ -235,6 +243,15 @@ class PaperWorkspace
 
     private function compileLocal(string $bin, string $entry, string $root, string $build): array
     {
+        if (! function_exists('proc_open')) {
+            return [
+                'ok' => false,
+                'mode' => 'no_compiler',
+                'message' => 'PHP proc_open() is disabled on this hosting server. Use IEEE Live Draft or Export ZIP.',
+                'log' => $this->logContent(),
+                'has_pdf' => $this->pdfPath() !== null,
+            ];
+        }
         $job = pathinfo($entry, PATHINFO_FILENAME);
         $cmd = [$bin, '-interaction=nonstopmode', '-output-directory='.$build, $entry];
         $log = '';

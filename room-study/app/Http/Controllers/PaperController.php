@@ -15,13 +15,17 @@ class PaperController extends Controller
 {
     public function index(PaperWorkspace $ws): JsonResponse
     {
+        $files = $ws->listFiles();
+
         return response()->json([
-            'files' => $ws->listFiles(),
+            'files' => $files,
             'has_pdf' => $ws->pdfPath() !== null,
             'compiler' => $ws->findPdflatex()
                 ? 'local'
                 : (config('roomstudy.paper_compiler_url') ? 'remote' : 'none'),
             'log' => $ws->logContent(),
+            'main_content' => $ws->readText('main.tex'),
+            'bib_content' => $ws->readText('references.bib'),
         ]);
     }
 
