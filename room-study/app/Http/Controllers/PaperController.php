@@ -95,6 +95,14 @@ class PaperController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function reset(PaperWorkspace $ws): JsonResponse
+    {
+        $content = $ws->resetTemplate();
+        abort_if($content === null, 404, 'Template not found');
+
+        return response()->json(['ok' => true, 'path' => 'main.tex', 'content' => $content]);
+    }
+
     public function compile(Request $request, PaperWorkspace $ws): JsonResponse
     {
         $entry = (string) $request->input('entry', 'main.tex');

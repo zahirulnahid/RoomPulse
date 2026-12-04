@@ -13,6 +13,9 @@
   let compilerKind = 'none';
   let autoSaveTimer = null;
   let savingPromise = null;
+  let zoomPct = 100;
+  let undoStack = [];
+  let redoStack = [];
 
   async function req(method, path, body, isMultipart = false) {
     const headers = { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf };
@@ -35,25 +38,71 @@
     if (el) el.textContent = txt;
   }
 
+  function syncLineNumbers() {
+    const ta = $('#paperCode'), ln = $('#paperLineNums');
+    if (!ta || !ln) return;
+    const count = ta.value.split('\n').length;
+    let out = '';
+    for (let i = 1; i <= count; i++) out += i + (i < count ? '\n' : '');
+    ln.textContent = out;
+    ln.scrollTop = ta.scrollTop;
+  }
+
+  function renderOutline() {
+    const box = $('#paperOutline'), ta = $('#paperCode');
+    if (!box || !ta) return;
+    if (!currentFile.endsWith('.tex')) {
+      box.innerHTML = '<div class="muted" style="font-size:11.5px;padding:4px 6px">Outline available for .tex files</div>';
+      return;
+    }
+    const lines = ta.value.split('\n');
+    const items = [];
+    lines.forEach((line, idx) => {
+      const sm = line.match(/\\section\*?\{([^}]*)\}/);
+      if (sm) items.push({ sub: false, title: sm[1].trim(), line: idx + 1 });
+      const ssm = line.match(/\\subsection\*?\{([^}]*)\}/);
+      if (ssm) items.push({ sub: true, title: ssm[1].trim(), line: idx + 1 });
+    });
+    box.innerHTML = items.map(it => `<button type="button" class="${it.sub ? 'sub' : ''}" data-ln="${it.line}" title="${esc(it.title)}">${esc(it.title)}</button>`).join('')
+      || '<div class="muted" style="font-size:11.5px;padding:4px 6px">No sections yet</div>';
+
+    box.querySelectorAll('button[data-ln]').forEach(btn => btn.onclick = () => {
+      const targetLn = Number(btn.dataset.ln);
+      const all = ta.value.split('\n');
+      let pos = 0;
+      for (let i = 0; i < targetLn - 1 && i < all.length; i++) pos += all[i].length + 1;
+      ta.focus();
+      ta.setSelectionRange(pos, pos + (all[targetLn - 1]?.length || 0));
+      const lineH = 19.375;
+      ta.scrollTop = Math.max(0, (targetLn - 3) * lineH);
+      syncLineNumbers();
+      $('#paperCursorInfo').textContent = `Ln ${targetLn}`;
+    });
+  }
+
   function parseBibEntries(bibText) {
     const out = [];
     const re = /@\w+\s*\{\s*([^,\s]+)\s*,([\s\S]*?)\n\}/g;
     let m;
     while ((m = re.exec(bibText || '')) !== null) {
-      const key = m[1].trim();
-      const body = m[2];
+      const key = m[1].trim(), body = m[2];
       const field = k => {
         const fm = body.match(new RegExp(k + '\\s*=\\s*\\{([\\s\\S]*?)\\}(?:,|\\s*$)', 'i'));
         return fm ? fm[1].replace(/[{}]/g, '').replace(/\s+/g, ' ').trim() : '';
       };
-      out.push({
-        key,
-        author: field('author'),
-        title: field('title'),
-        venue: field('journal') || field('booktitle') || field('howpublished') || field('school'),
-        year: field('year'),
-        doi: field('doi'),
-      });
+      out.push({ key, author: field('author'), title: field('title'), venue: field('journal') || field('booktitle') || field('howpublished') || field('school'), year: field('year') });
+    }
+    return out;
+  }
+
+  function parseEmbeddedBib(tex) {
+    const out = [];
+    const block = tex.match(/\\begin\{thebibliography\}[\s\S]*?([\s\S]*?)\\end\{thebibliography\}/);
+    if (!block) return out;
+    const re = /\\bibitem\{([^}]+)\}\s*([\s\S]*?)(?=\\bibitem\{|$)/g;
+    let m;
+    while ((m = re.exec(block[1])) !== null) {
+      out.push({ key: m[1].trim(), raw: m[2].trim() });
     }
     return out;
   }
@@ -95,13 +144,28 @@
     });
   }
 
+  function setCodeValue(txt, pushHistory = false) {
+    const ta = $('#paperCode');
+    if (!ta) return;
+    if (pushHistory) {
+      undoStack.push(ta.value);
+      if (undoStack.length > 60) undoStack.shift();
+      redoStack = [];
+    }
+    ta.value = txt;
+    syncLineNumbers();
+    renderOutline();
+  }
+
   async function openFile(path) {
     clearTimeout(autoSaveTimer);
     if (dirty && currentFile !== path) await saveCurrentFile();
     const res = await req('GET', `file?path=${encodeURIComponent(path)}`);
     currentFile = res.path;
     $('#paperCurrentFile').textContent = currentFile;
-    $('#paperCode').value = res.content;
+    undoStack = [];
+    redoStack = [];
+    setCodeValue(res.content, false);
     setStatus('Saved', false);
     if (currentFile.endsWith('.bib')) bibEntries = parseBibEntries(res.content);
     renderFileTree();
@@ -136,10 +200,30 @@
   function insertSnippet(text) {
     const ta = $('#paperCode');
     if (!ta) return;
+    undoStack.push(ta.value);
+    redoStack = [];
     const s = ta.selectionStart || 0, e = ta.selectionEnd || 0;
     ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
     ta.selectionStart = ta.selectionEnd = s + text.length;
     ta.focus();
+    syncLineNumbers();
+    renderOutline();
+    scheduleAutoSave();
+    if (previewMode === 'draft') renderLiveDraft();
+  }
+
+  function wrapSelection(before, after, placeholder) {
+    const ta = $('#paperCode');
+    if (!ta) return;
+    undoStack.push(ta.value);
+    redoStack = [];
+    const s = ta.selectionStart || 0, e = ta.selectionEnd || 0;
+    const sel = ta.value.slice(s, e) || placeholder;
+    ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
+    ta.selectionStart = s + before.length;
+    ta.selectionEnd = s + before.length + sel.length;
+    ta.focus();
+    syncLineNumbers();
     scheduleAutoSave();
     if (previewMode === 'draft') renderLiveDraft();
   }
@@ -148,8 +232,8 @@
     compilerKind = compiler;
     const badge = $('#paperCompilerBadge');
     if (badge) {
-      badge.textContent = compiler === 'local' ? 'pdflatex ready' : compiler === 'remote' ? 'remote compiler' : 'Draft / Upload PDF mode';
-      badge.className = 'pill ' + (compiler === 'none' ? 'warn' : 'ok');
+      badge.textContent = compiler === 'local' ? 'pdflatex ready' : compiler === 'remote' ? 'remote compiler' : 'IEEE Live Draft active';
+      badge.className = 'pill ' + (compiler === 'none' ? 'ok' : 'ok');
     }
     if (logText) $('#paperLogPre').textContent = logText;
     const dl = $('#paperDownloadPdf');
@@ -165,13 +249,27 @@
       frame.hidden = true;
       empty.hidden = false;
       empty.innerHTML = compiler === 'none'
-        ? `<b>No server-side <code>pdflatex</code> detected (normal on cPanel shared hosting).</b><br><br>
-           Your edits are auto-saved on the server. You have three options:<br>
-           1. Click <b>IEEE Live Draft</b> above to preview your two-column IEEE layout and print/save as PDF.<br>
-           2. Click <b>Export ZIP</b> to download the full project (with images &amp; <code>references.bib</code>) for Overleaf or local BasicTeX.<br>
-           3. Upload a locally compiled <code>main.pdf</code> on the left sidebar to host and preview the official PDF right here.`
+        ? `<b>Shared hosting uses <i>IEEE Live Draft</i> preview (no server-side <code>pdflatex</code>).</b><br><br>
+           Your edits auto-save automatically. To get an official compiled PDF:<br>
+           1. Click <b>IEEE Live Draft</b> &amp; <b>Print / Save PDF</b> right now.<br>
+           2. Or click <b>Open in Overleaf</b> / <b>Export ZIP</b> to compile in Overleaf.<br>
+           3. Upload your compiled <code>main.pdf</code> in the left sidebar to view &amp; host it here.`
         : `Click <b>Recompile</b> to generate the IEEE two-column PDF preview.`;
     }
+  }
+
+  function renderAuthors(tex) {
+    const m = tex.match(/\\author\{([\s\S]*?)\n\}/);
+    if (!m) return '<div class="ieee-authors">RoomPulse Authors</div>';
+    const blocks = m[1].split(/\\and/).map(blk => {
+      const name = (blk.match(/\\IEEEauthorblockN\{([^}]*)\}/)?.[1] || '').trim();
+      const affRaw = (blk.match(/\\IEEEauthorblockA\{([\s\S]*?)\}\s*(?:$|\\)/)?.[1] || blk.replace(/\\IEEEauthorblockN\{[^}]*\}/, '').replace(/^[\s\S]*?\\IEEEauthorblockA\{/, '').replace(/\}\s*$/, '')).trim();
+      const aff = esc(affRaw)
+        .replace(/\\textit\{([^}]*)\}/g, '<i>$1</i>')
+        .replace(/\\\\/g, '<br>');
+      return `<div class="ieee-author-blk"><b>${esc(name)}</b><br>${aff}</div>`;
+    });
+    return `<div class="ieee-authors">${blocks.join('')}</div>`;
   }
 
   function renderLiveDraft() {
@@ -183,13 +281,19 @@
       return;
     }
 
-    const keys = bibEntries.map(b => b.key);
+    const embeddedBib = parseEmbeddedBib(tex);
+    const allRefs = embeddedBib.length ? embeddedBib : bibEntries;
+    const keys = allRefs.map(b => b.key);
     const citedOrder = [];
     const citeNum = k => {
       let idx = citedOrder.indexOf(k);
       if (idx === -1 && keys.includes(k)) { citedOrder.push(k); idx = citedOrder.length - 1; }
       return idx >= 0 ? String(idx + 1) : k;
     };
+
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    let secN = 0, subN = 0, tblN = 0, figN = 0;
 
     const grab = (re, fb = '') => { const m = tex.match(re); return m ? m[1].trim() : fb; };
     const cleanTex = s => esc(s)
@@ -201,10 +305,11 @@
       .replace(/\\textgreater\s*/g, '&gt;')
       .replace(/\\text\{([^}]*)\}/g, '$1')
       .replace(/\\cite\{([^}]*)\}/g, (_, ks) => '[' + ks.split(',').map(k => citeNum(k.trim())).join(', ') + ']')
-      .replace(/\\ref\{([^}]*)\}/g, '1')
+      .replace(/\\ref\{([^}]*)\}/g, (_, lbl) => lbl.includes('tab') ? 'I' : '1')
       .replace(/\\times/g, '×').replace(/\\ge/g, '≥').replace(/\\le/g, '≤')
       .replace(/\\to|\\rightarrow/g, '→').replace(/\\approx/g, '≈').replace(/\\pm/g, '±')
       .replace(/\\,/g, ' ').replace(/\\ /g, ' ').replace(/~/g, ' ')
+      .replace(/``/g, '“').replace(/''/g, '”')
       .replace(/---/g, '—').replace(/--/g, '–')
       .replace(/\\&amp;/g, '&amp;').replace(/\\%/g, '%').replace(/\\_/g, '_').replace(/\\\$/g, '$')
       .replace(/\$([^$]+)\$/g, '<i>$1</i>');
@@ -213,24 +318,24 @@
     const abs = cleanTex(grab(/\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/));
     const kw = cleanTex(grab(/\\begin\{IEEEkeywords\}([\s\S]*?)\\end\{IEEEkeywords\}/));
 
-    const bodyRaw = grab(/\\maketitle([\s\S]*?)\\bibliographystyle/, grab(/\\begin\{document\}([\s\S]*?)\\end\{document\}/));
+    const bodyRaw = grab(/\\maketitle([\s\S]*?)(?:\\begin\{thebibliography\}|\\bibliographystyle)/, grab(/\\begin\{document\}([\s\S]*?)\\end\{document\}/));
     let body = bodyRaw
       .replace(/\\begin\{abstract\}[\s\S]*?\\end\{abstract\}/g, '')
       .replace(/\\begin\{IEEEkeywords\}[\s\S]*?\\end\{IEEEkeywords\}/g, '')
       .replace(/%.*$/gm, '');
 
     body = body
-      .replace(/\\section\{([^}]*)\}/g, (_, t) => `\n\n<h3>${cleanTex(t)}</h3>\n\n`)
-      .replace(/\\subsection\{([^}]*)\}/g, (_, t) => `\n\n<h4>${cleanTex(t)}</h4>\n\n`)
-      .replace(/\\subsubsection\{([^}]*)\}/g, (_, t) => `\n\n<p><i><b>${cleanTex(t)}:</b></i></p>\n\n`)
+      .replace(/\\section\*\{([^}]*)\}/g, (_, t) => `\n\n<h3>${cleanTex(t)}</h3>\n\n`)
+      .replace(/\\section\{([^}]*)\}/g, (_, t) => { subN = 0; const r = ROMAN[secN++] || secN; return `\n\n<h3>${r}. ${cleanTex(t)}</h3>\n\n`; })
+      .replace(/\\subsection\*?\{([^}]*)\}/g, (_, t) => { const l = LETTERS[subN++] || subN; return `\n\n<h4>${l}. ${cleanTex(t)}</h4>\n\n`; })
       .replace(/\\begin\{equation\}([\s\S]*?)\\end\{equation\}/g, (_, eq) => `\n\n<div style="text-align:center;font-style:italic;margin:6px 0">${cleanTex(eq.trim())}</div>\n\n`)
       .replace(/\\begin\{figure\*?\}[\s\S]*?\\includegraphics(?:\[[^\]]*\])?\{([^}]*)\}[\s\S]*?\\caption\{([^}]*)\}[\s\S]*?\\end\{figure\*?\}/g,
-        (_, path, cap) => `\n\n<div class="ieee-fig"><img src="${base}/paper/asset?path=${encodeURIComponent(path.trim())}" alt="${esc(cap)}"><div class="ieee-cap">Fig. ${cleanTex(cap)}</div></div>\n\n`)
+        (_, path, cap) => `\n\n<div class="ieee-fig"><img src="${base}/paper/asset?path=${encodeURIComponent(path.trim())}" alt="${esc(cap)}"><div class="ieee-cap">Fig. ${++figN}. ${cleanTex(cap)}</div></div>\n\n`)
       .replace(/\\begin\{table\*?\}[\s\S]*?\\caption\{([^}]*)\}[\s\S]*?\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}[\s\S]*?\\end\{table\*?\}/g,
         (_, cap, rows) => {
           const lines = rows.replace(/\\toprule|\\midrule|\\bottomrule/g, '').split('\\\\').map(r => r.trim()).filter(Boolean);
-          const trs = lines.map((line, i) => `<tr>${line.split('&').map(c => `<${i === 0 ? 'th' : 'td'}>${cleanTex(c.trim())}</${i === 0 ? 'th' : 'td'}>`).join('')}</tr>`).join('');
-          return `\n\n<div class="ieee-cap" style="text-align:center;font-weight:700;margin-top:6px">TABLE: ${cleanTex(cap)}</div><table class="ieee-tbl">${trs}</table>\n\n`;
+          const trs = lines.map((line, i) => `<tr>${line.split(/(?<!\\)&/).map(c => `<${i === 0 ? 'th' : 'td'}>${cleanTex(c.trim())}</${i === 0 ? 'th' : 'td'}>`).join('')}</tr>`).join('');
+          return `\n\n<div class="ieee-cap" style="text-align:center;font-weight:700;margin-top:6px">TABLE ${ROMAN[tblN++] || tblN}<br>${cleanTex(cap)}</div><table class="ieee-tbl">${trs}</table>\n\n`;
         })
       .replace(/\\begin\{itemize\}([\s\S]*?)\\end\{itemize\}/g, (_, inner) => `\n\n<ul>${inner.replace(/\\item\s*/g, '<li>')}</ul>\n\n`)
       .replace(/\\begin\{enumerate\}([\s\S]*?)\\end\{enumerate\}/g, (_, inner) => `\n\n<ol>${inner.replace(/\\item\s*/g, '<li>')}</ol>\n\n`);
@@ -242,11 +347,16 @@
       if (tr.startsWith('<ul>') || tr.startsWith('<ol>')) {
         return tr.replace(/<li>([\s\S]*?)(?=<li>|<\/ul>|<\/ol>)/g, (_, li) => `<li>${cleanTex(li)}</li>`);
       }
-      return `<p>${cleanTex(tr)}</p>`;
+      const noInd = tr.startsWith('\\noindent');
+      const cleaned = cleanTex(tr.replace(/^\\noindent\s*/, ''));
+      return `<p${noInd ? ' class="noindent"' : ''}>${cleaned}</p>`;
     }).join('\n');
 
-    const refsHtml = citedOrder.length
-      ? `<h3>References</h3><ol style="padding-left:16px;font-size:9.5px">` + citedOrder.map(k => {
+    const refKeys = citedOrder.length ? citedOrder : keys;
+    const refsHtml = refKeys.length
+      ? `<h3>References</h3><ol style="padding-left:16px;font-size:9px;text-align:left">` + refKeys.map(k => {
+        const eb = embeddedBib.find(x => x.key === k);
+        if (eb) return `<li>${cleanTex(eb.raw)}</li>`;
         const b = bibEntries.find(x => x.key === k);
         if (!b) return `<li>[${esc(k)}]</li>`;
         return `<li>${esc(b.author)}, "${esc(b.title)}," <i>${esc(b.venue)}</i>${b.year ? ', ' + esc(b.year) : ''}.</li>`;
@@ -256,14 +366,15 @@
     sheet.innerHTML = `
       <div class="ieee-head">
         <div class="ieee-title">${title || 'IEEE Conference Paper Draft'}</div>
-        <div class="ieee-authors">RoomPulse Authoring Preview · ${esc(currentFile)}</div>
+        ${renderAuthors(tex)}
       </div>
       <div class="ieee-cols">
-        ${abs ? `<div class="ieee-abs">Abstract—<span style="font-weight:400">${abs}</span></div>` : ''}
-        ${kw ? `<div class="ieee-abs">Index Terms—<span style="font-weight:400;font-style:italic">${kw}</span></div>` : ''}
+        ${abs ? `<div class="ieee-abs"><i><b>Abstract</b></i><b>—</b>${abs}</div>` : ''}
+        ${kw ? `<div class="ieee-abs"><i><b>Index Terms</b></i><b>—</b>${kw}</div>` : ''}
         ${body}
         ${refsHtml}
       </div>`;
+    sheet.style.transform = zoomPct === 100 ? '' : `scale(${zoomPct / 100})`;
   }
 
   function setPreviewMode(mode) {
@@ -305,6 +416,40 @@
 
     $$('#paperPreviewMode button').forEach(b => b.addEventListener('click', () => setPreviewMode(b.dataset.mode)));
     $('#paperPrintDraft')?.addEventListener('click', () => { setPreviewMode('draft'); setTimeout(() => window.print(), 100); });
+    $('#paperZoomOut')?.addEventListener('click', () => { zoomPct = Math.max(70, zoomPct - 10); $('#paperZoomVal').textContent = zoomPct + '%'; if (previewMode === 'draft') renderLiveDraft(); });
+    $('#paperZoomIn')?.addEventListener('click', () => { zoomPct = Math.min(140, zoomPct + 10); $('#paperZoomVal').textContent = zoomPct + '%'; if (previewMode === 'draft') renderLiveDraft(); });
+
+    $('#paperOverleafBtn')?.addEventListener('click', () => {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = 'https://www.overleaf.com/docs';
+      form.target = '_blank';
+      const inp = document.createElement('input');
+      inp.type = 'hidden';
+      inp.name = 'encoded_snip';
+      inp.value = encodeURIComponent($('#paperCode')?.value || '');
+      const nameInp = document.createElement('input');
+      nameInp.type = 'hidden';
+      nameInp.name = 'snip_name';
+      nameInp.value = currentFile || 'main.tex';
+      form.appendChild(inp);
+      form.appendChild(nameInp);
+      document.body.appendChild(form);
+      form.submit();
+      form.remove();
+    });
+
+    $('#paperResetBtn')?.addEventListener('click', async () => {
+      if (!confirm('Replace main.tex with the latest RoomPulse IEEE template?')) return;
+      try {
+        const res = await req('POST', 'reset', {});
+        currentFile = 'main.tex';
+        $('#paperCurrentFile').textContent = 'main.tex';
+        setCodeValue(res.content, true);
+        setStatus('Template restored', false);
+        if (previewMode === 'draft') renderLiveDraft();
+      } catch (err) { alert(err.message); }
+    });
 
     $('#paperNewFileBtn')?.addEventListener('click', async () => {
       const name = prompt('New file path (e.g., sections/eval.tex or extra.bib):');
@@ -345,10 +490,47 @@
       e.target.value = '';
     });
 
-    const ta = $('#paperCode');
-    ta?.addEventListener('input', () => {
+    $('#paperUndoBtn')?.addEventListener('click', () => {
+      if (!undoStack.length) return;
+      const ta = $('#paperCode');
+      redoStack.push(ta.value);
+      setCodeValue(undoStack.pop(), false);
       scheduleAutoSave();
       if (previewMode === 'draft') renderLiveDraft();
+    });
+    $('#paperRedoBtn')?.addEventListener('click', () => {
+      if (!redoStack.length) return;
+      const ta = $('#paperCode');
+      undoStack.push(ta.value);
+      setCodeValue(redoStack.pop(), false);
+      scheduleAutoSave();
+      if (previewMode === 'draft') renderLiveDraft();
+    });
+    $('#paperFindBtn')?.addEventListener('click', () => {
+      const q = prompt('Find in current file:');
+      if (!q) return;
+      const ta = $('#paperCode');
+      const idx = ta.value.toLowerCase().indexOf(q.toLowerCase(), (ta.selectionEnd || 0));
+      const pos = idx >= 0 ? idx : ta.value.toLowerCase().indexOf(q.toLowerCase());
+      if (pos < 0) { alert('Not found'); return; }
+      ta.focus();
+      ta.setSelectionRange(pos, pos + q.length);
+      const ln = ta.value.slice(0, pos).split('\n').length;
+      ta.scrollTop = Math.max(0, (ln - 3) * 19.375);
+      syncLineNumbers();
+      $('#paperCursorInfo').textContent = `Ln ${ln}`;
+    });
+
+    const ta = $('#paperCode');
+    ta?.addEventListener('input', () => {
+      syncLineNumbers();
+      renderOutline();
+      scheduleAutoSave();
+      if (previewMode === 'draft') renderLiveDraft();
+    });
+    ta?.addEventListener('scroll', () => {
+      const ln = $('#paperLineNums');
+      if (ln) ln.scrollTop = ta.scrollTop;
     });
     ta?.addEventListener('blur', () => {
       if (dirty) saveCurrentFile(true);
@@ -371,12 +553,23 @@
       if (dirty) { e.preventDefault(); e.returnValue = ''; }
     });
 
+    document.querySelectorAll('.paper-snippets button[data-wrap]').forEach(b => b.addEventListener('click', () => {
+      const w = b.dataset.wrap;
+      if (w === 'bold') wrapSelection('\\textbf{', '}', 'bold text');
+      else if (w === 'italic') wrapSelection('\\textit{', '}', 'italic text');
+      else if (w === 'math') wrapSelection('$', '$', 'x');
+    }));
+
     document.querySelectorAll('.paper-snippets button[data-snip]').forEach(b => b.addEventListener('click', () => {
       const s = b.dataset.snip;
       if (s === 'section') insertSnippet('\n\\section{New Section}\nText here.\n');
       else if (s === 'figure') insertSnippet('\n\\begin{figure}[htbp]\n  \\centering\n  \\includegraphics[width=\\linewidth]{figures/image.png}\n  \\caption{Caption text.}\n  \\label{fig:sample}\n\\end{figure}\n');
       else if (s === 'table') insertSnippet('\n\\begin{table}[htbp]\n\\caption{Comparison Summary}\n\\centering\n\\begin{tabular}{@{}lcc@{}}\n\\toprule\n\\textbf{Condition} & \\textbf{Accuracy} & \\textbf{SUS} \\\\\n\\midrule\nTier 1 (Raw) & -- & -- \\\\\nTier 4 (Explainable) & -- & -- \\\\\n\\bottomrule\n\\end{tabular}\n\\end{table}\n');
-      else if (s === 'cite') insertSnippet(`\\cite{${bibEntries[0]?.key || 'cook2013casas'}}`);
+      else if (s === 'list') insertSnippet('\n\\begin{itemize}\n  \\item First point.\n  \\item Second point.\n\\end{itemize}\n');
+      else if (s === 'cite') {
+        const refKey = parseEmbeddedBib($('#paperCode')?.value || '')[0]?.key || bibEntries[0]?.key || 'cook2013casas';
+        insertSnippet(`\\cite{${refKey}}`);
+      }
     }));
   }
 
@@ -391,7 +584,7 @@
         if (!dirty) {
           if (currentFile === 'main.tex' && typeof res?.main_content === 'string') {
             $('#paperCurrentFile').textContent = 'main.tex';
-            $('#paperCode').value = res.main_content;
+            setCodeValue(res.main_content, false);
             setStatus('Saved', false);
             renderFileTree();
             if (!res.has_pdf && res.compiler === 'none') setPreviewMode('draft');

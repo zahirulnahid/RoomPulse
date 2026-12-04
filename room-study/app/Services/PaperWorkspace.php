@@ -40,6 +40,19 @@ class PaperWorkspace
         }
     }
 
+    /** Overwrites main.tex from the repository template only when explicitly requested by the researcher. */
+    public function resetTemplate(): ?string
+    {
+        $this->ensureSeeded();
+        $src = resource_path('paper/main.tex');
+        $dst = $this->root().'/main.tex';
+        if (File::exists($src)) {
+            File::copy($src, $dst);
+        }
+
+        return File::exists($dst) ? File::get($dst) : null;
+    }
+
     /** Returns sanitized relative path or null if invalid / unsafe. */
     public function safePath(string $path): ?string
     {

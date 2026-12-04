@@ -221,16 +221,22 @@
         <button type="button" data-mode="pdf" aria-pressed="true">PDF</button>
         <button type="button" data-mode="draft">IEEE Live Draft</button>
       </div>
+      <div class="controls" id="paperZoomCtrl" style="gap:4px">
+        <button class="btn ghost" type="button" id="paperZoomOut" style="padding:5px 8px">−</button>
+        <span class="sub" id="paperZoomVal" style="min-width:38px;text-align:center">100%</span>
+        <button class="btn ghost" type="button" id="paperZoomIn" style="padding:5px 8px">+</button>
+      </div>
       <a class="btn ghost" id="paperDownloadPdf" href="{{ url('paper/pdf') }}?download=1" style="display:none">Download PDF</a>
       <a class="btn ghost" href="{{ url('paper/export-zip') }}">Export ZIP</a>
-      <button class="btn ghost" type="button" id="paperPrintDraft">Print Draft</button>
+      <button class="btn ghost" type="button" id="paperOverleafBtn" title="Open main.tex directly in Overleaf">Open in Overleaf</button>
+      <button class="btn ghost" type="button" id="paperPrintDraft">Print / Save PDF</button>
     </div>
   </div>
 
   <div class="paper-shell">
     <aside class="card paper-tree">
       <div class="controls" style="justify-content:space-between;margin-bottom:8px">
-        <span class="state"><span class="k">Files</span></span>
+        <span class="state"><span class="k">File tree</span></span>
         <div class="controls">
           <button class="btn ghost" type="button" id="paperNewFileBtn" style="padding:4px 8px;font-size:12px">+ File</button>
           <label class="btn ghost" style="padding:4px 8px;font-size:12px;cursor:pointer">
@@ -240,24 +246,38 @@
         </div>
       </div>
       <div id="paperFileList" class="paper-files"></div>
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-        <div class="sub" style="margin-bottom:6px">Upload locally compiled PDF:</div>
+
+      <div class="paper-outline-head"><span class="state"><span class="k">File outline</span></span></div>
+      <div id="paperOutline" class="paper-outline"></div>
+
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
         <label class="btn ghost" style="width:100%;justify-content:center;font-size:12px;cursor:pointer">
           Upload main.pdf
           <input type="file" id="paperUploadPdfInput" accept=".pdf" hidden>
         </label>
+        <button class="btn ghost" type="button" id="paperResetBtn" style="width:100%;justify-content:center;font-size:12px">Restore Latest Template</button>
       </div>
     </aside>
 
     <div class="card paper-editor-pane">
       <div class="paper-snippets">
-        <button class="btn ghost" type="button" data-snip="section">+ Section</button>
-        <button class="btn ghost" type="button" data-snip="figure">+ Figure</button>
+        <button class="btn ghost" type="button" id="paperUndoBtn" title="Undo">↺</button>
+        <button class="btn ghost" type="button" id="paperRedoBtn" title="Redo">↻</button>
+        <button class="btn ghost" type="button" data-wrap="bold" title="Bold"><b>B</b></button>
+        <button class="btn ghost" type="button" data-wrap="italic" title="Italic"><i>I</i></button>
+        <button class="btn ghost" type="button" data-wrap="math" title="Math">Σ</button>
+        <button class="btn ghost" type="button" data-snip="section">+ Sec</button>
+        <button class="btn ghost" type="button" data-snip="figure">+ Fig</button>
         <button class="btn ghost" type="button" data-snip="table">+ Table</button>
+        <button class="btn ghost" type="button" data-snip="list">+ List</button>
         <button class="btn ghost" type="button" data-snip="cite">+ Cite</button>
+        <button class="btn ghost" type="button" id="paperFindBtn" title="Find text">🔍</button>
         <span class="sub" id="paperCursorInfo" style="margin-left:auto">Ln 1</span>
       </div>
-      <textarea id="paperCode" spellcheck="false" aria-label="LaTeX source editor"></textarea>
+      <div class="paper-code-wrap">
+        <pre id="paperLineNums" class="paper-lines" aria-hidden="true">1</pre>
+        <textarea id="paperCode" spellcheck="false" aria-label="LaTeX source editor"></textarea>
+      </div>
     </div>
 
     <div class="card paper-preview-pane">
@@ -266,7 +286,9 @@
         <div id="paperPdfEmpty" class="paper-empty"></div>
       </div>
       <div id="paperDraftWrap" class="paper-preview-body" hidden>
-        <article id="paperDraftSheet" class="ieee-sheet"></article>
+        <div class="paper-draft-bg">
+          <article id="paperDraftSheet" class="ieee-sheet"></article>
+        </div>
       </div>
       <details class="why" id="paperLogBox" style="margin-top:10px">
         <summary>Compiler Log</summary>

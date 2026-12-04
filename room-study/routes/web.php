@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function () {
         Route::post('upload', [PaperController::class, 'upload']);
         Route::post('upload-pdf', [PaperController::class, 'uploadPdf']);
         Route::delete('file', [PaperController::class, 'deleteFile']);
+        Route::post('reset', [PaperController::class, 'reset']);
         Route::post('compile', [PaperController::class, 'compile']);
         Route::get('pdf', [PaperController::class, 'pdf']);
         Route::get('asset', [PaperController::class, 'asset']);

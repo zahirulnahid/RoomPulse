@@ -66,8 +66,10 @@ class PaperStudioTest extends TestCase
         $zipRes = $this->get('/paper/export-zip')->assertOk();
         $this->assertNotEmpty($zipRes->getFile()->getSize());
 
-        // Delete custom file while protecting main.tex
+        // Delete custom file while protecting main.tex, and verify reset restores template
         $this->deleteJson('/paper/file', ['path' => 'sections/eval.tex'])->assertOk();
         $this->deleteJson('/paper/file', ['path' => 'main.tex'])->assertStatus(422);
+        $reset = $this->postJson('/paper/reset')->assertOk()->json('content');
+        $this->assertStringContainsString('\begin{thebibliography}', $reset);
     }
 }

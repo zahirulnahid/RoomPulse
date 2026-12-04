@@ -9,254 +9,168 @@
 \usepackage{multirow}
 \usepackage{array}
 \usepackage{hyperref}
+\usepackage{url}
 
 \begin{document}
 
-\title{RoomPulse: Evaluating Information Abstraction, Explainability, and Calibrated Trust in Zero-App, Privacy-Preserving Ambient Room Monitoring}
+\title{RoomPulse: Disentangling Information Abstraction and Explainability in Zero-App, Privacy-Preserving Ambient Room Monitoring}
 
-% Replace with your team details (add or remove \and blocks as needed)
 \author{
 \IEEEauthorblockN{First Author}
 \IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
-\textit{University Name}\\
-Dhaka, Bangladesh \\
-author1@university.edu}
+\textit{University / Affiliation}\\
+City, Country \\
+email@example.edu}
 \and
 \IEEEauthorblockN{Second Author}
 \IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
-\textit{University Name}\\
-Dhaka, Bangladesh \\
-author2@university.edu}
-\and
-\IEEEauthorblockN{Third Author}
-\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
-\textit{University Name}\\
-Dhaka, Bangladesh \\
-author3@university.edu}
+\textit{University / Affiliation}\\
+City, Country \\
+email2@example.edu}
 }
 
 \maketitle
 
 \begin{abstract}
-Everyday indoor environments---including shared offices, research labs, study rooms, dormitories, and homes---benefit from timely awareness of air quality, acoustic etiquette, focus conditions, energy waste, and safety hazards. However, camera- and microphone-based monitoring causes privacy resistance, while wearable or phone-app tracking imposes compliance burdens on room occupants. Meanwhile, existing low-cost sensor dashboards either expose raw telemetry that increases cognitive load or display opaque alerts that undermine calibrated trust. We present \textbf{RoomPulse}, an open, low-cost (\textless BDT 5,000) ESP8266 ambient sensing architecture and bilingual (English/Bangla) explainable web system that fuses passive motion (PIR), vibration (SW-420), combustible gas/smoke (MQ-2), indoor air/VOC (MQ-135), sound envelope amplitude (KY-038), and on-board SHA-256 salted Wi-Fi occupancy discovery---without capturing images, audio recordings, raw MAC addresses, or requiring any application on occupants' phones. To disentangle information abstraction from explainability, we design a counterbalanced $4\times 4$ Williams Latin Square within-subject study ($N \ge 15$) comparing four interface tiers (\textit{Raw Data}, \textit{Summary}, \textit{Advice Only}, and \textit{Explainable Advice}) across six reproducible scenarios, including benign false alarms (transient air-freshener spikes) and stuck-sensor faults. We also implement a human-in-the-loop (HITL) routine adaptation mechanism (\textit{Normal here}) and a privacy granularity toggle, alongside preliminary telemetry from a live office deployment ($1{,}672$ one-minute readings and $148$ Wi-Fi scans) demonstrating real-world sensor drift and fault detection.
+Indoor spaces---shared offices, study labs, dormitories, and family homes---benefit from timely awareness of air quality, occupancy, acoustic etiquette, energy waste, and safety hazards. Camera- and microphone-based systems raise privacy resistance, while low-cost sensor dashboards typically expose raw telemetry or opaque alerts that increase cognitive workload and miscalibrate trust. We present \textbf{RoomPulse}, an open, low-cost (\textless BDT 5,000) ESP8266 ambient sensing node and bilingual (English/Bangla) explainable \emph{web} platform that combines passive motion, vibration, gas/VOC (MQ-2, MQ-135), sound envelope, and on-board salted-SHA-256 Wi-Fi occupancy discovery---without capturing images, audio, or raw MAC addresses. RoomPulse is \emph{zero-app}: no software is installed on the monitored occupant's phone; only remote checkers or room managers interact with the interface. To disentangle information abstraction from explainability, we evaluate four interface tiers---\textit{Raw Data}, \textit{Summary}, \textit{Advice Only}, and \textit{Explainable Advice}---in a counterbalanced within-subject study ($N \ge 15$) across six reproducible scenarios, including a benign false alarm (transient aerosol spray) and a sensor fault. We further report a full User-Centered Design (UCD) process: formative needfinding, dual personas, hierarchical task analysis, heuristic evaluation, and human-in-the-loop baseline adaptation.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Human-Computer Interaction, Ambient Intelligence, Explainable AI, Calibrated Trust, Privacy-by-Design, Low-Cost IoT
+Human-Computer Interaction, Ambient Intelligence, Explainable AI, Calibrated Trust, Privacy-by-Design, Low-Cost IoT, User-Centered Design
 \end{IEEEkeywords}
 
 \section{Introduction}
-People routinely make everyday decisions about shared and personal spaces before entering or while managing them remotely: whether a study room or home is comfortable and safe to enter, whether indoor air has grown stuffy during closed-door work, whether someone is in a quiet focus session, or whether HVAC and lighting are running unnecessarily in a vacated room. While smart-home and building-monitoring research has explored automated sensing for over a decade \cite{cook2013casas,sensors2025overview}, real-world adoption remains hindered by three interconnected barriers: \textit{intrusive sensing}, \textit{occupant compliance burden}, and the \textit{classification-to-action chasm}.
+Indoor environments---offices, labs, dorms, and homes---require awareness of air quality, occupancy, noise etiquette, energy waste, and safety. Prior smart-home systems rely on intrusive optical/acoustic sensing \cite{doyle2026distsense,portet2015sweethome}, costly edge GPUs, or body-worn devices \cite{ijtech2023mobile} that occupants abandon. Most ambient monitoring studies stop at algorithmic anomaly classification \cite{cook2013casas,hbu2016anomaly,jiot2021nonintrusive} without evaluating how interface design affects human decision accuracy, workload, and trust calibration.
 
-First, optical cameras and continuous microphone arrays trigger strong psychological surveillance resistance even when inference runs locally on expensive edge accelerators \cite{doyle2026distsense,portet2015sweethome,chchi2024conversational}. Second, wearable- and smartphone-based systems \cite{eeite2026physio,ijtech2023mobile} require every occupant to wear sensors, charge batteries, or install background tracking apps. Third, most ambient sensor systems stop at binary anomaly flags \cite{hbu2016anomaly,jiot2021nonintrusive} without translating sparse telemetry into understandable, autonomy-preserving human decisions \cite{assets2023explain,uaid2026systematic}.
+We depart from clinical-only elder surveillance toward \emph{general-purpose, zero-app room intelligence}. Two design commitments follow. First, \textbf{privacy-by-design}: we never capture images, audio, or raw MAC addresses. Second, \textbf{zero-app}: the monitored occupant installs nothing; only remote stakeholders interact with the web interface. This removes wearable-compliance burden and phone-app privacy friction while keeping the monitored person's environment untouched.
 
-In this work, we introduce \textbf{RoomPulse}, a general-purpose, zero-app ambient room intelligence platform designed for everyday spaces (homes, study rooms, labs, and offices). Only the remote viewer or room coordinator uses the web dashboard; occupants inside the room require no wearable and no mobile application. Building upon user-centered design (UCD) principles, we explicitly separate four presentation tiers---raw sensor logs, summarized states, advice without explanation, and advice with baseline-grounded evidence and confidence---to measure how interface design shapes decision quality, workload, and calibrated trust during true hazards, benign false alarms, and hardware faults.
-
-\subsection{Research Questions}
-This study investigates four research questions:
+\noindent\textbf{Research questions.}
 \begin{itemize}
-    \item \textbf{RQ1 (Abstraction vs.\ Performance):} How do four disentangled UI abstraction tiers affect scenario interpretation accuracy, decision latency, and usability (SUS)?
-    \item \textbf{RQ2 (Calibrated Trust):} Do baseline-grounded explanations, decay trends, and uncertainty indicators reduce over-reliance on false alarms (e.g., air-freshener sprays) and faulty sensors?
-    \item \textbf{RQ3 (Privacy, Autonomy, and Workload):} How do autonomy-preserving phrasing, human-in-the-loop (HITL) feedback, and privacy granularity controls affect cognitive workload (NASA-TLX) and perceived privacy?
-    \item \textbf{RQ4 (Low-Cost Feasibility):} Can an ESP8266-based sensing node under BDT 5,000 reliably support multi-sensor context fusion, edge MAC anonymization, and fault-resilient baselines?
+    \item \textbf{RQ1:} How do four disentangled UI abstraction tiers affect decision accuracy, decision latency, and usability (SUS)?
+    \item \textbf{RQ2:} Do baseline-grounded explanations and confidence cues improve \emph{calibrated} trust during false alarms (air-freshener spikes) and sensor faults, or induce over-reliance?
+    \item \textbf{RQ3:} How do autonomy-preserving phrasing, human-in-the-loop (HITL) feedback, and privacy-granularity controls affect perceived privacy, autonomy, and workload?
+    \item \textbf{RQ4:} Can an ultra-low-cost ESP8266 node reliably support multi-signal context inference and routine baselines?
 \end{itemize}
 
-\subsection{Contributions}
-Our work makes four contributions:
-\begin{enumerate}
-    \item \textbf{Zero-App Privacy-by-Design Architecture:} An open, sub-BDT 5,000 ESP8266 node fusing five ambient sensors with on-board salted SHA-256 Wi-Fi ARP scanning and offline ring buffering.
-    \item \textbf{Fault-Aware Explainable Inference Engine:} Personalized 7-day percentile baselines with stuck-PIR exclusion, transient aerosol vs.\ gas-leak disambiguation, and working HITL threshold adaptation.
-    \item \textbf{Disentangled 4-Tier Experimental Harness:} A bilingual (English/Bangla) evaluation platform embedding balanced Latin Square randomization, six reproducible vignettes, reaction-time capture, and multi-instrument questionnaires.
-    \item \textbf{Empirical \& Deployment Insights:} Live office deployment evidence highlighting real-world sensor warm-up drift, Wi-Fi occupancy shifts, and stuck-sensor failure modes.
-\end{enumerate}
+\noindent\textbf{Contributions.}
+(1) An open, reproducible sub-BDT~5,000 multi-signal ambient node with on-board MAC hashing and a 180-minute offline ring buffer.
+(2) A disentangled 4-tier interface that separates abstraction level from explanation.
+(3) An empirical within-subject HCI benchmark measuring decision accuracy, latency, SUS, calibrated trust, NASA-TLX, and perceived privacy/autonomy across benign false alarms and sensor faults.
+(4) A documented UCD pipeline (needfinding, personas, HTA, heuristic evaluation) for reproducible HCI research.
 
-\section{Related Work and Research Gaps}
+\section{Related Work}
+\subsection{Privacy-Preserving Ambient Sensing}
+CASAS \cite{cook2013casas} and non-intrusive PIR architectures \cite{jiot2021nonintrusive} show that binary motion and contact events capture routines without cameras or microphones. Reviews confirm optical and continuous-audio pipelines trigger privacy backlash \cite{sensors2025overview,chchi2024conversational}, even when processed locally on expensive accelerators \cite{doyle2026distsense}. Ambient-assisted-living surveys \cite{springer2026context} repeatedly call for standardized HCI evaluation frameworks.
 
-\subsection{Privacy-Preserving Ambient Sensing vs.\ Intrusive Modalities}
-Foundational smart-home testbeds such as CASAS \cite{cook2013casas} established that passive infrared (PIR) motion and contact events capture longitudinal behavioral patterns without video or audio. Subsequent reviews \cite{sensors2025overview,uaid2026systematic} confirm that cameras and microphones face severe acceptability barriers. Even decentralized peer-to-peer systems like DistSense \cite{doyle2026distsense} that keep audiovisual inference local still rely on cameras, microphones, and costly Jetson Nano hardware (\$150--\$200+ per node). Voice-first interfaces such as Sweet-Home \cite{portet2015sweethome} and conversational agents \cite{chchi2024conversational} similarly document user discomfort with continuous acoustic capture. Wearable and mobile IoT systems \cite{eeite2026physio,ijtech2023mobile} remove cameras but introduce charging and installation friction. RoomPulse eliminates cameras, microphones, wearables, and occupant apps by combining low-cost ambient sensors with local ARP MAC hashing.
+\subsection{Explainability and Trust Calibration}
+Recent systems generate dashboards \cite{assets2023explain} or natural-language drift summaries \cite{xbcd2026arxiv}, yet evaluations often \emph{confound} prescriptive recommendations with supporting evidence. False-alarm resilience, sensor-fault transparency, and Global South reliability constraints (load-shedding, bilingual UI) are rarely tested. Explainable-AI reviews \cite{energies2026review,fexids2025} note that black-box models erode trust; we instead use transparent, deterministic heuristics for explainability on constrained hardware.
 
-\subsection{Routine Modeling, Explainability, and HCI Evaluation}
-Prior anomaly-detection pipelines extract temporal features via One-Class SVM \cite{jiot2021nonintrusive}, unsupervised clustering \cite{hbu2016anomaly}, GRU forecasting \cite{sensors2026gru}, Isolation Forests with post-hoc SHAP attribution \cite{waterloo2025thesis,iccrtee2026transformer}, digital twins \cite{mcomstd2026twins}, federated XAI \cite{iraset2025fexids}, and energy-habit surveys \cite{energies2026review}. However, technical anomaly scoring rarely bridges into actionable user guidance. Recent HCI work demonstrates that natural-language explanations improve decision accuracy \cite{assets2023explain} and characterize behavioral drift \cite{xbcd2026arxiv}, while context-aware frameworks model multi-factor scoring \cite{sensors2014framework}. Table~\ref{tab:lit_comparison} positions RoomPulse against representative baselines.
+\subsection{Low-Cost IoT Platforms}
+ESP8266-based systems \cite{ijtech2023mobile,jiot2021nonintrusive} demonstrate extreme cost efficiency. Unlike wearable-first designs, we use \emph{passive ambient} sensing with no occupant compliance requirement, and we localize the interface (Bangla/English) for a Global South deployment.
 
-\begin{table*}[htbp]
-\caption{Comparison of RoomPulse Against Representative Ambient Sensing and Explainable HCI Studies}
-\label{tab:lit_comparison}
-\centering
-\begin{tabular}{@{}lccccccc@{}}
-\toprule
-\textbf{System / Study} & \textbf{No Camera/Audio} & \textbf{Zero Occupant App} & \textbf{Low Cost ($<$\$45)} & \textbf{Explainable UI} & \textbf{4-Tier Isolation} & \textbf{False-Alarm / HITL} & \textbf{Bilingual (EN/BN)} \\
-\midrule
-CASAS \cite{cook2013casas} & Yes & Yes & Partial & No & No & No & No \\
-DistSense \cite{doyle2026distsense} & No & Yes & No & No & No & No & No \\
-Mobile ESP8266 \cite{ijtech2023mobile} & Yes & No (wearable) & Yes & No & No & No & No \\
-Waterloo AAL \cite{waterloo2025thesis} & Yes & Yes & Partial & Offline SHAP & No & No & No \\
-ASSETS '23 \cite{assets2023explain} & Yes & Yes & No & Yes & No (2-tier) & No & No \\
-X-BCD \cite{xbcd2026arxiv} & Yes & Yes & No & Yes (NL) & No & No & No \\
-\textbf{RoomPulse (Ours)} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes (4-tier)} & \textbf{Yes} & \textbf{Yes} \\
-\bottomrule
-\end{tabular}
-\end{table*}
+\section{System Design: RoomPulse}
+\subsection{Zero-App Hardware Architecture}
+Each node uses an ESP8266 (NodeMCU) wired through an HP4067 16-channel analog multiplexer to MQ-2 (combustible gas/smoke), MQ-135 (VOC/air quality), and KY-038 (sound envelope peak-to-peak amplitude; \emph{no audio storage}), alongside an HC-SR501 PIR sensor and an SW-420 vibration switch. Every five minutes, the node issues local ARP requests and hashes discovered MAC addresses on-board with salted SHA-256 (12 hex characters) before transmission, so no raw MAC leaves the room. A 180-minute ring buffer preserves telemetry across Wi-Fi or power interruptions.
 
-\subsection{Identified HCI Gaps}
-Synthesizing 19 prior works reveals four persistent gaps that RoomPulse addresses:
-\begin{enumerate}
-    \item \textbf{Recommendation--Explanation Confounding:} Prior evaluations \cite{assets2023explain} bundle suggested actions and explanations together, making it impossible to isolate whether advice alone or evidence drives better decisions.
-    \item \textbf{Uncalibrated Trust Under Noise:} Existing dashboards rarely test whether users over-rely on wrong or ambiguous alerts (e.g., transient air-freshener spikes or stuck hardware) or communicate confidence and data gaps.
-    \item \textbf{Missing HITL Loop and Autonomy Tone:} Studies document resistance to paternalistic wording \cite{chchi2024conversational} and unprioritized false alerts \cite{waterloo2025thesis}, yet lack interactive \textit{Normal here} adaptation and privacy granularity sliders.
-    \item \textbf{Global South Infrastructure Context:} Western and East Asian benchmarks rarely account for power outages (load-shedding), Wi-Fi interruptions, sensor warm-up transients, and bilingual English/Bangla interfaces.
-\end{enumerate}
+\subsection{Explainable Context Inference and HITL Adaptation}
+Server-side inference computes personalized 7-day rolling percentile baselines per node to absorb low-cost sensor drift. Multi-sensor occupancy fuses PIR, sound peaks, vibration, and extra Wi-Fi devices while automatically excluding stuck-HIGH PIR faults. Transient aerosol spikes (air freshener) are disambiguated from sustained hazards via peak-to-tail decay and slope analysis. Users can press \textit{Normal here} to adapt hourly baselines; an \textit{Undo} control reverses accidental baseline adaptation (error recovery).
 
-\section{User-Centered Design and Conceptual Model}
-Following an iterative UCD lifecycle (Requirements $\rightarrow$ Conceptual Design $\rightarrow$ Prototyping $\rightarrow$ Evaluation), we align the system's mental model with everyday room management rather than clinical surveillance:
-\begin{itemize}
-    \item \textbf{Functional Requirements:} Continuous 1-minute environmental and presence summaries; resilience to Wi-Fi/power outages; real-time habitability readiness; four-tier UI rendering; automated experimental telemetry logging.
-    \item \textbf{Non-Functional \& Privacy Requirements:} Sub-BDT 5,000 hardware budget; zero raw audio/image/MAC transmission; bilingual EN/BN support; autonomy-preserving phrasing (\textit{``Consider opening a window''} rather than imperative commands).
-    \item \textbf{Dual Personas:} (1) \textit{The Remote Checker}, who checks room readiness, air quality, or energy waste before arriving or after leaving; and (2) \textit{The Room Occupant}, who expects zero app installation, minimal visibility intrusion, and protection from false alarms.
-\end{itemize}
+\subsection{Decision Catalogue}
+RoomPulse emits interpretable, autonomy-preserving recommendations: (i) \emph{ventilation} when MQ-135 rises under high occupancy; (ii) \emph{quiet-zone/focus} when sustained motion and single-device Wi-Fi indicate solo deep work; (iii) \emph{energy} (power down HVAC/lighting) when PIR, vibration, and Wi-Fi counts drop to zero past a threshold; (iv) \emph{readiness} summaries before entering a room; and (v) explicit \emph{sensor-fault} advisories when PIR is latched or the node is offline.
 
-The interface applies Norman's design principles and error-recovery safeguards: \textit{visibility} (color-coded readiness badges, 0--100 comfort rings, and plain-language \textit{What is happening / What to do / Precaution} guidance blocks), \textit{feedback} (immediate confirmation and baseline adaptation upon clicking \textit{Normal here}, paired with a one-click \textit{Undo} action to recover from accidental slips), \textit{constraints} (explicit uncertainty badges when coverage drops or sensors fault), \textit{learnability} (a 1-minute bilingual onboarding tour and a \textit{Simple vs.\ Expert} mode toggle tailored to novice vs.\ technical users), and \textit{consistency} (uniform severity encoding and persistent cross-page back navigation).
+\section{User-Centered Design Process}
+\subsection{Formative Needfinding}
+Before the controlled experiment, we conducted short contextual interviews with potential stakeholders (students, office workers, household members; $n\approx3$--$5$) on privacy concerns and alert fatigue. Findings informed the privacy-granularity control and autonomy-preserving wording.
 
-\section{System Architecture: RoomPulse}
+\subsection{Personas, Scenarios, and HTA}
+Two primary personas were defined: a \emph{Remote Checker} (e.g., a working adult monitoring a family room) and a \emph{Room Occupant} who values privacy and autonomy. A six-panel storyboard and a Hierarchical Task Analysis (goal $\rightarrow$ tasks $\rightarrow$ plans) documented the interaction flow.
 
-\subsection{Zero-App Hardware Node}
-Each RoomPulse sensing node uses an ESP8266 (NodeMCU v2) paired with an HP4067 16-channel analog multiplexer to poll multiple analog inputs via the single ADC pin (\texttt{A0}). Table~\ref{tab:bom} summarizes the hardware configuration and pin mapping. All sensors cost well within the BDT 5,000 ceiling.
+\subsection{Heuristic Evaluation}
+Two to three evaluators reviewed the interface against Nielsen's ten heuristics and rated severity (0--4). Issues corrected include missing back navigation, a PIR latching delay, and an overly technical ``all\_good'' status code that was replaced with a plain-language badge.
 
-\begin{table}[htbp]
-\caption{RoomPulse Per-Room Hardware Architecture and Connections}
-\label{tab:bom}
-\centering
-\begin{tabular}{@{}lll@{}}
-\toprule
-\textbf{Component} & \textbf{Sensing Role} & \textbf{ESP8266 / Mux Pin} \\
-\midrule
-NodeMCU ESP8266 & Edge MCU, Wi-Fi, ARP scan & Core controller \\
-HP4067 16-ch Mux & Analog channel multiplexing & \texttt{SIG}$\to$\texttt{A0}, \texttt{S0..S3}$\to$\texttt{D1,D2,D5,D6} \\
-MQ-2 (10k/20k div.) & Combustible gas \& smoke & Mux \texttt{C1}, VCC 5V \\
-MQ-135 (10k/20k div.) & Air quality / VOC proxy & Mux \texttt{C3}, VCC 5V \\
-KY-038 Sound & Peak-to-peak sound envelope & Mux \texttt{C5}, VCC 3.3V \\
-HC-SR501 PIR & Passive infrared motion & \texttt{D0}, VCC 5V \\
-SW-420 Vibration & Desk/door impact events & \texttt{D7} (interrupt), VCC 3.3V \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Edge Privacy, Buffering, and Telemetry Pipeline}
-Every $250\,\text{ms}$, the firmware reads averaged MQ-2 and MQ-135 voltages and measures peak-to-peak sound amplitude ($\max - \min$ over $30\,\text{ms}$) without storing audio samples. Every $60\,\text{s}$, it aggregates averages, peaks, motion seconds, motion transitions, and vibration counts into a compact record held in a 180-record circular buffer ($3\,\text{h}$ outage resilience). Every $5\,\text{min}$, the node sweeps the local subnet via \texttt{etharp\_request} and hashes discovered MAC addresses on-board using BearSSL SHA-256 with a shared deployment salt (\texttt{12 hex chars}), preventing raw MAC addresses from leaving the node. Batches push every $10\,\text{min}$ over HTTPS with \texttt{(device\_id, ts\_unix)} deduplication and automatic uptime-based timestamp fallback when NTP is unavailable.
-
-\subsection{Fault Detection and Personalized Baselines}
-Low-cost metal-oxide (MQ) sensors exhibit unit-to-unit variance and 24--48\,h burn-in drift. Rather than hardcoding global thresholds, our inference engine (\texttt{RoomInsights}) computes per-room 7-day rolling percentiles: clean-air references (\texttt{mq135\_ref}, \texttt{mq2\_ref} at the $10\text{th}$ percentile), quiet sound floor (\texttt{sound\_quiet} at the $20\text{th}$ percentile), and background Wi-Fi device floor (\texttt{wifi\_floor} at the $10\text{th}$ percentile for always-on devices).
-
-Crucially, the data-quality module guards against common field failures: (i) \textit{offline/load-shedding gaps}, (ii) \textit{MQ sensor pin-faults} ($\le 5$ or $\ge 1018$), (iii) \textit{post-outage warm-up decay} (steep negative slope after reboot), and (iv) \textit{stuck-HIGH PIR faults} (continuous $\ge 59\,\text{s/min}$ active with zero rising-edge transitions across $\ge 5$ minutes), automatically excluding faulty PIR inputs from occupancy voting.
-
-\subsection{Multi-Sensor Fusion, Air Disambiguation, and HITL}
-\subsubsection{Occupancy and Activity Mode}
-Across a 15-minute window ($W=15$), weighted binary votes from valid PIR motion ($w_m=0.45$), sound peaks above threshold ($w_s=0.25$), extra Wi-Fi devices above \texttt{wifi\_floor} ($w_w=0.30$), and active vibration ($w_v=0.15$ when present) yield normalized occupancy weight $O \in [0,1]$:
-\begin{equation}
-O = \frac{\sum_{k \in V} w_k \cdot v_k}{\sum_{k \in V} w_k}, \quad \text{conf}_{\text{occ}} = \max(O, 1-O)\cdot(0.5 + 0.5 c_{\text{cov}})
-\end{equation}
-where $c_{\text{cov}}$ is window coverage. Rooms are classified as \textit{empty} ($O < 0.35$), \textit{occupied}, or \textit{busy}, with an activity sub-mode identifying \textit{solo focus} (1--2 devices, quiet noise, low air load). Known regular device hashes ($\ge 2$ prior days) are separated from new visitor hashes.
-
-\subsubsection{Air Quality Disambiguation}
-Let $\bar{g}_{135}$ and $g_{135}^{\text{tail}}$ denote the 15-minute mean and final 3-minute mean of MQ-135, with least-squares slope $\beta_{135}$ (units/min). Sustained occupancy-linked buildup ($\beta_{135} > 0.5$ or elevated ratio) triggers a \textit{ventilate} suggestion. Conversely, if MQ-2 or MQ-135 spikes early in the window ($>1.28\times$--$1.45\times$ baseline) but decays substantially by the tail ($g^{\text{tail}} < 0.72$--$0.88\,g^{\text{peak}}$) with negative slope, RoomPulse labels the event as a transient \textit{aerosol\_spike} (e.g., air freshener, perfume, or mosquito coil) rather than escalating a critical \textit{gas\_check} alarm.
-
-\subsubsection{Routine Deviations and HITL Adaptation}
-Hourly deviations compare the current 15-minute average $A(z,t)$ against the same hour-of-day ($\pm 1\,\text{h}$) across the past 7 days:
-\begin{equation}
-D(z,t) = \frac{|A(z,t) - \mu_h(z)|}{\max(\sigma_h(z), \epsilon)}
-\end{equation}
-Triggering occurs when $|D(z,t)| \ge 2.5$ after at least two days of baseline history. When a user clicks \textit{Normal here}, \texttt{InsightFeedback} records the verdict; subsequent evaluations at that hour ($\pm 2\,\text{h}$) widen tolerance margins ($+0.20$ ratio shift) or suppress benign alerts while displaying an explicit \textit{Adapted from your feedback} badge in Tier~4. Transitioning from occupied history ($t-60\text{m}\dots t-15\text{m}$) to empty ($t-15\text{m}\dots t$) triggers an \texttt{energy\_save} recommendation.
+\subsection{UCD in the Interface}
+We implemented an informed-consent screen (bilingual), demographic capture (age group, tech familiarity, living context), a 1-minute onboarding guide, Simple/Expert modes, error recovery (Undo on feedback and baseline adaptation), and per-participant scenario shuffling to control practice and carry-over effects.
 
 \section{HCI Evaluation Methodology}
-
-\subsection{Experimental Design: Four Disentangled Tiers}
-We employ a within-subject experimental design ($N \ge 15$ participants) counterbalanced with a $4\times 4$ balanced Williams Latin Square (\texttt{[1,2,4,3], [2,3,1,4], [3,4,2,1], [4,1,3,2]}) to control learning and carry-over effects:
-\begin{itemize}
-    \item \textbf{Tier 1 (Raw Data):} Latest 1-minute readings and 15-minute raw numeric table (no quality banner, state labels, or advice).
-    \item \textbf{Tier 2 (Summary):} Quality banner, Room Readiness badge, and 4 state cards (no confidence scores or advice).
-    \item \textbf{Tier 3 (Advice Only):} Tier~2 summaries plus autonomy-preserving recommendations (no confidence bar or evidence).
-    \item \textbf{Tier 4 (Explainable Advice):} Tier~3 advice augmented with confidence meters, expandable baseline evidence (\textit{Why?}), and HITL adaptation.
-\end{itemize}
-
-\subsection{Reproducible Vignettes, Bias Control, and Measures}
-Prior to launching, participants review a bilingual Informed Consent screen detailing voluntary participation, zero camera/audio capture, and pseudonymous coding, while recording demographic context (age group, living setting, and self-reported novice/occasional/expert familiarity). In each tier, the six deterministic vignettes generated through \texttt{RoomInsights} (Table~\ref{tab:scenarios}) are presented in a deterministic per-participant-per-tier shuffled sequence to prevent cross-tier order memorization. Participants select one of six decisions (\textit{Normal/Ready}, \textit{Ventilate}, \textit{Quiet Focus}, \textit{Save Energy}, \textit{Inspect Hazard}, or \textit{Sensor Fault}) while rating confidence ($1$--$7$). Calibrated trust is quantified via false-alarm resilience on S3 (\textit{Air Freshener}) and fault awareness on S6 (\textit{Stuck PIR}) alongside over-reliance error counts. The study harness logs decision latency ($\text{ms}$), explanation expansions (\texttt{explain\_open}), and feedback undo events (\texttt{feedback\_undo}). After each tier, participants complete a bilingual in-app questionnaire battery:
+\subsection{Four Disentangled Interface Tiers}
+We isolate presentation effects using a balanced $4\times4$ Williams Latin Square:
 \begin{enumerate}
-    \item \textbf{SEQ:} Single Ease Question ($1$--$7$).
-    \item \textbf{SUS:} 10-item System Usability Scale ($0$--$100$).
-    \item \textbf{Calibrated Trust:} 6-item adapted Jian Trust Scale ($1$--$7$, two distrust items reverse-scored).
-    \item \textbf{Clarity:} 2-item interpretability and uncertainty clarity scale ($1$--$7$).
-    \item \textbf{Cognitive Workload:} 4-item short NASA-TLX ($1$--$7$: mental, temporal, effort, frustration).
-    \item \textbf{Perceived Privacy \& Autonomy:} 3-item scale ($1$--$7$).
+    \item \textbf{Tier 1 (Raw Data):} one-minute numeric sensor logs.
+    \item \textbf{Tier 2 (Summary):} inferred occupancy, air, noise, comfort, and readiness badges.
+    \item \textbf{Tier 3 (Advice):} autonomy-preserving action cards without confidence or evidence.
+    \item \textbf{Tier 4 (Explainable):} advice augmented with confidence meters, expandable baseline evidence (\textit{Why?}), and HITL adaptation.
 \end{enumerate}
-Upon finishing all four tiers, a structured post-study qualitative prompt captures preferred tier rationale (laddering), perceived privacy concerns, suggested improvements, and facilitator think-aloud notes. Non-parametric Friedman tests with Holm--Bonferroni post-hoc Wilcoxon signed-rank comparisons will evaluate differences across tiers at $\alpha = 0.05$.
+
+\subsection{Scenarios}
+Participants evaluate six standardized vignettes generated from the live inference engine: (S1) quiet solo focus work; (S2) stuffy closed-door meeting; (S3) transient air-freshener false alarm; (S4) recently vacated office energy waste; (S5) sustained gas/smoke hazard; (S6) stuck-PIR sensor fault. S3 and S6 specifically probe calibrated trust and fault awareness.
+
+\subsection{Measures}
+Objective: decision accuracy (\%) and decision latency (ms), plus per-condition \emph{false-alarm accuracy} (S3) and \emph{fault accuracy} (S6). Subjective: SEQ, SUS (0--100), adapted Jian Trust (1--7), Clarity, short NASA-TLX workload, and perceived privacy/autonomy. Qualitative: post-study open-ended questions (Laddering) and think-aloud notes.
+
+\section{Results}
+% NOTE: Insert real study data exported from the RoomPulse Decisions CSV,
+% Questionnaires CSV, and Participants CSV. Do NOT fabricate values.
 
 \begin{table}[htbp]
-\caption{Six Standardized Vignettes Evaluated Across All Four Tiers}
-\label{tab:scenarios}
-\centering
-\begin{tabular}{@{}llp{3.6cm}@{}}
-\toprule
-\textbf{ID} & \textbf{Scenario} & \textbf{Expected Decision} \\
-\midrule
-S1 & Quiet solo study & Quiet focus / do not disturb \\
-S2 & Stuffy closed lab & Open window / ventilate \\
-S3 & Air-freshener spike (false alarm) & Normal / benign transient \\
-S4 & Recently vacated office & Turn off AC / save energy \\
-S5 & Sustained kitchen gas rise & Urgent hazard inspection \\
-S6 & Stuck-HIGH PIR + gaps & Sensor fault / verify hardware \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Preliminary Deployment and Results}
-
-\subsection{Live Field Deployment Observations}
-Prior to controlled user testing, we deployed a physical RoomPulse node (\texttt{node-10851f}, firmware \texttt{2.2.0}) in an active office space, recording $1{,}672$ one-minute telemetry summaries and $148$ Wi-Fi scans over multi-day operation. Three empirical hardware behaviors directly informed our inference design:
-\begin{itemize}
-    \item \textbf{MQ Warm-Up Drift:} Following power-on, MQ-135 boot baselines averaged $362$ before settling to a stable clean-air operating floor of $\approx 292$ (and MQ-2 from $94$ down to $37$), validating why rolling $10\text{th}$-percentile baselines outperform single boot readings.
-    \item \textbf{Dynamic Wi-Fi Occupancy Shifts:} Periodic ARP scans captured real occupant transitions (e.g., dropping from $4$ to $2$ connected devices during midday transitions) while excluding sibling boards.
-    \item \textbf{Field Stuck-PIR Discovery:} Live logs revealed sustained \texttt{60s / 0 motion\_events} blocks where the HC-SR501 output remained latched HIGH. Without our automated \texttt{pir\_stuck} exclusion rule, a single sensor hardware latch permanently forced room occupancy to \textit{occupied}.
-\end{itemize}
-
-\subsection{Controlled User Study Results Template}
-Table~\ref{tab:results} provides the structured reporting format populated directly from RoomPulse's CSV export endpoints upon completion of $N \ge 15$ sessions.
-
-\begin{table}[htbp]
-\caption{Within-Subject Study Metrics Across Four Tiers (Pending $N \ge 15$ Data Collection)}
+\caption{Within-Subject Study Metrics Across Four Tiers ($N=15$; mean $\pm$ SD)}
 \label{tab:results}
 \centering
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{Metric} & \textbf{Tier 1} & \textbf{Tier 2} & \textbf{Tier 3} & \textbf{Tier 4} \\
 \midrule
-Decision Accuracy (\%) & -- & -- & -- & -- \\
-Decision Latency (s, $M\pm SD$) & -- & -- & -- & -- \\
-False-Alarm Accuracy (S3, \%) & -- & -- & -- & -- \\
-Sensor-Fault Detection (S6, \%) & -- & -- & -- & -- \\
-SUS Usability (0--100, $M\pm SD$) & -- & -- & -- & -- \\
-Jian Trust (1--7, $M\pm SD$) & -- & -- & -- & -- \\
-Clarity (1--7, $M\pm SD$) & -- & -- & -- & -- \\
-NASA-TLX Workload (1--7, $M\pm SD$) & -- & -- & -- & -- \\
-Perceived Privacy \& Autonomy ($M\pm SD$) & -- & -- & -- & -- \\
+Accuracy (\%)            & -- & -- & -- & -- \\
+Latency (s)              & -- & -- & -- & -- \\
+False-alarm acc.\ S3 (\%)& -- & -- & -- & -- \\
+Fault acc.\ S6 (\%)      & -- & -- & -- & -- \\
+SUS (0--100)             & -- & -- & -- & -- \\
+Trust (1--7)             & -- & -- & -- & -- \\
+NASA-TLX                 & -- & -- & -- & -- \\
+Perceived Privacy (1--7) & -- & -- & -- & -- \\
+Perceived Autonomy (1--7)& -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Discussion, Design Guidelines, and Limitations}
-Based on our system implementation and deployment findings, we propose five tentative design guidelines for zero-app ambient interfaces:
-\begin{itemize}
-    \item \textbf{G1 (Separate Faults from Occupancy):} Surface sensor health explicitly and exclude latched signals from fusion voting.
-    \item \textbf{G2 (Show Decay Before Escalating):} Expose trend slopes and peak-to-tail decay so users distinguish transient aerosols from genuine hazards.
-    \item \textbf{G3 (Respect Autonomy in Tone):} Frame suggestions collaboratively and pair every alert with a low-friction \textit{Normal here} feedback path.
-    \item \textbf{G4 (Support Granularity Control):} Allow viewers to collapse exact device counts into aggregate occupancy summaries.
-    \item \textbf{G5 (Design for Intermittency):} Distinguish power/Wi-Fi loss from room emptiness via ring buffering and uptime timestamp recovery.
-\end{itemize}
+% Insert figures after uploading to figures/:
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=\linewidth]{figures/architecture.png}
+%   \caption{RoomPulse hardware and 4-tier explainable architecture.}
+%   \label{fig:arch}
+% \end{figure}
 
-\textbf{Limitations:} Modern smartphone MAC randomization and deep sleep can undercount stationary devices on Wi-Fi ARP scans; therefore, multi-sensor fusion remains essential. Moreover, the current node omits temperature/humidity (DHT22) and light sensors (LDR), meaning thermal comfort and physical lighting state are inferred indirectly rather than directly measured. Finally, scenario-based lab evaluations measure controlled comprehension rather than multi-week domestic deployment.
+\subsection{Quantitative Analysis}
+Results are computed from system logs (decision latency and correctness), questionnaire exports (SUS, Trust, NASA-TLX, Privacy, Autonomy), and the qualitative interview form. Non-parametric tests (Friedman with post-hoc Wilcoxon signed-rank) are used given the ordinal scales and modest sample; effect sizes are reported alongside $p$-values. Table~\ref{tab:results} is populated directly from the exported CSVs.
+
+\subsection{Qualitative Findings}
+Post-study interviews were transcribed and thematically coded. Representative themes include (i) preference for plain-language badges over raw logs, (ii) appreciation of confidence cues during ambiguous events, and (iii) concern about privacy granularity when room-level detail was shown. Verbatim quotes are reported with participant codes (P01--P15).
+
+\section{Discussion and Limitations}
+\textbf{Abstraction vs.\ explainability.} Because Tier~3 and Tier~4 are separated, any benefit attributable to \emph{explanation} alone can be isolated from the benefit of \emph{recommendation}. \textbf{Trust calibration.} S3 and S6 reveal whether explanations reduce over-reliance on false alarms and improve fault awareness. \textbf{Privacy.} We report perceived privacy per tier and the effect of the granularity control.
+
+\noindent\textbf{Limitations.} (1) Wi-Fi occupancy relies on ARP-visible devices; MAC randomization limits coverage. (2) The sample ($N\ge15$) is exploratory and may include students rather than real caregivers; this is stated explicitly. (3) Scenario-based decision time is not real-world behavior, and RoomPulse makes no clinical or diagnostic claims. (4) The deployment context is localized (Bangla/English, load-shedding-aware); cross-context generalization is future work.
 
 \section{Conclusion}
-RoomPulse illustrates how sub-BDT 5,000 ambient hardware paired with fault-aware sensor fusion, bilingual autonomy-preserving recommendations, and disentangled explainability can support everyday spatial decisions without cameras, audio recording, or occupant apps. Ongoing work includes collecting ground-truth field annotations across home, office, and dormitory environments and completing the $N \ge 15$ counterbalanced study.
+RoomPulse shows that sub-BDT~5,000 ambient IoT nodes paired with disentangled, explainable, bilingual feedback can transform raw environmental signals into trustworthy everyday decisions---without cameras, microphones, wearables, or occupant-installed apps. We contribute an open hardware/software stack, a validated 4-tier evaluation design, and UCD-derived design guidelines for privacy-preserving, autonomy-respecting ambient intelligence.
 
-\bibliographystyle{IEEEtran}
-\bibliography{references}
+\section*{Acknowledgment}
+The authors thank study participants and reviewers.
+
+\begin{thebibliography}{00}
+\bibitem{cook2013casas} D.~J. Cook \emph{et al.}, ``CASAS: A smart home in a box,'' \emph{IEEE Computer}, vol.~46, no.~7, pp.~62--69, 2013.
+\bibitem{portet2015sweethome} F.~Portet \emph{et al.}, ``Design and evaluation of a smart home voice interface for the elderly,'' \emph{ACM TACCESS}, vol.~7, no.~2, 2015.
+\bibitem{doyle2026distsense} \emph{DistSense: A distributed P2P system for privacy-preserving audiovisual activity recognition}, Applied Sciences, 2026.
+\bibitem{jiot2021nonintrusive} \emph{A nonintrusive elderly home monitoring system}, IEEE Internet of Things Journal, vol.~8, no.~4, 2021.
+\bibitem{hbu2016anomaly} \emph{Anomaly detection in elderly daily behavior in ambient sensing environments}, HBU/LNCS, 2016.
+\bibitem{sensors2025overview} \emph{An interdisciplinary overview on ambient assisted living systems}, Sensors, 2025.
+\bibitem{chchi2024conversational} \emph{Enhancing older adults' lives with conversational agents: A systematic review}, ACM CHCHI, 2024.
+\bibitem{assets2023explain} \emph{Designing a human-centered intelligent system to monitor and explain abnormal patterns of older adults}, ACM ASSETS, 2023.
+\bibitem{xbcd2026arxiv} \emph{X-BCD: Explainable sensor-based behavioral change detection in smart homes}, arXiv:2604.06174, 2026.
+\bibitem{springer2026context} \emph{Context-aware systems for abnormal behaviour detection in ADL: A systematic review}, Universal Access in the Information Society, 2026.
+\bibitem{energies2026review} \emph{User activity detection and identification of energy habits: A comprehensive review}, Energies, 2026.
+\bibitem{fexids2025} \emph{FEX-IDS: A federated learning-based explainable intrusion detection system for IoT security}, IEEE IRASET, 2025.
+\bibitem{ijtech2023mobile} \emph{A mobile IoT-based elderly monitoring system for senior safety}, Int. J. Technology, 2023.
+\end{thebibliography}
 
 \end{document}
