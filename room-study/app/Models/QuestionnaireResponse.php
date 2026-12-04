@@ -27,7 +27,7 @@ class QuestionnaireResponse extends Model
         return $sum * 2.5;
     }
 
-    /** Trust (adapted from Jian et al., 2000): 1..7, items listed in $reversed are distrust items. */
+    /** Generic mean for 1..N Likert scales (e.g., Trust 1..7, NASA-TLX 1..7, Privacy 1..7, SEQ 1..7). */
     public static function likertMean(array $a, array $reversed = [], int $max = 7): ?float
     {
         if (! $a) {

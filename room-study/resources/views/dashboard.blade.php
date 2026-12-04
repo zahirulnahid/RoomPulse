@@ -23,6 +23,7 @@
       <button data-m="15">15m</button><button data-m="60">1h</button><button data-m="360" aria-pressed="true">6h</button>
       <button data-m="1440">24h</button><button data-m="10080">7d</button>
     </div>
+    <button class="btn ghost" id="privacyBtn" type="button" data-i18n="privacy.detailed"></button>
     <button class="btn ghost lang" id="langBtn" type="button" aria-label="Language">বাংলা</button>
     <button class="btn ghost researcher-only" id="refreshBtn" type="button" data-i18n="refresh"></button>
     <form method="post" action="{{ route('logout') }}" style="margin:0" class="researcher-only">@csrf<button class="btn ghost" data-i18n="logout"></button></form>
@@ -35,6 +36,7 @@
   <a href="#signals" role="tab" data-view="signals" data-i18n="nav.signals"></a>
   <a href="#study" role="tab" data-view="study" data-i18n="nav.study"></a>
   <a href="#data" role="tab" data-view="data" data-i18n="nav.data"></a>
+  <a href="#paper" role="tab" data-view="paper" class="researcher-only" data-i18n="nav.paper"></a>
 </nav>
 
 {{-- ============ OVERVIEW ============ --}}
@@ -50,13 +52,20 @@
 <section class="view" id="view-insights" aria-label="Room insights">
   <div class="tierbar">
     <h2 style="margin:0"><span id="insTitle"></span></h2>
-    <div class="seg researcher-only" role="group" aria-label="Interface tier" id="tierSeg">
-      <button data-tier="1">1 · <span data-i18n="tier.1"></span></button>
-      <button data-tier="2">2 · <span data-i18n="tier.2"></span></button>
-      <button data-tier="3">3 · <span data-i18n="tier.3"></span></button>
-      <button data-tier="4" aria-pressed="true">4 · <span data-i18n="tier.4"></span></button>
+    <div class="controls">
+      <div class="seg researcher-only" role="group" aria-label="Source mode" id="sourceSeg">
+        <button data-src="live" aria-pressed="true" data-i18n="src.live"></button>
+        <button data-src="scenarios" data-i18n="src.scenarios"></button>
+      </div>
+      <div class="seg researcher-only" role="group" aria-label="Interface tier" id="tierSeg">
+        <button data-tier="1">1 · <span data-i18n="tier.1"></span></button>
+        <button data-tier="2">2 · <span data-i18n="tier.2"></span></button>
+        <button data-tier="3">3 · <span data-i18n="tier.3"></span></button>
+        <button data-tier="4" aria-pressed="true">4 · <span data-i18n="tier.4"></span></button>
+      </div>
     </div>
   </div>
+  <div id="scenarioNav" class="card scenario-bar" hidden></div>
   <div id="insBody"></div>
 </section>
 
@@ -114,10 +123,13 @@
     <div class="card">
       <h3 style="margin-top:0" data-i18n="study.results"></h3>
       <div class="tablewrap"><table class="results" id="resultsTable"><thead><tr>
-        <th data-i18n="study.tier"></th><th>n</th><th>SUS</th><th data-i18n="study.trust"></th><th data-i18n="study.under"></th><th data-i18n="study.time"></th><th data-i18n="study.fb"></th><th data-i18n="study.why"></th>
+        <th data-i18n="study.tier"></th><th>n</th><th data-i18n="study.acc"></th><th data-i18n="study.lat"></th>
+        <th>SUS</th><th data-i18n="study.trust"></th><th data-i18n="study.under"></th><th data-i18n="study.load"></th>
+        <th data-i18n="study.priv"></th><th>SEQ</th><th data-i18n="study.time"></th><th data-i18n="study.fb"></th><th data-i18n="study.why"></th>
       </tr></thead><tbody></tbody></table></div>
       <div class="controls" style="margin-top:10px">
         <a class="btn ghost" href="{{ url('data/study/export/study_participants') }}">Participants CSV</a>
+        <a class="btn ghost" href="{{ url('data/study/export/study_decisions') }}">Decisions CSV</a>
         <a class="btn ghost" href="{{ url('data/study/export/questionnaire_responses') }}">Questionnaires CSV</a>
         <a class="btn ghost" href="{{ url('data/study/export/insight_feedback') }}">Feedback CSV</a>
         <a class="btn ghost" href="{{ url('data/study/export/ui_events') }}">Interaction log CSV</a>
@@ -166,6 +178,76 @@
   </div>
 </section>
 
+{{-- ============ PAPER STUDIO (IEEE LaTeX Editor & Live Preview) ============ --}}
+<section class="view researcher-only" id="view-paper" aria-label="Paper Studio">
+  <div class="card paper-toolbar">
+    <div class="controls">
+      <strong id="paperCurrentFile">main.tex</strong>
+      <span class="sub" id="paperSaveState">Ready</span>
+      <span class="pill ok" id="paperCompilerBadge">Checking compiler…</span>
+    </div>
+    <div class="controls">
+      <button class="btn ghost" type="button" id="paperSaveBtn">Save</button>
+      <button class="btn" type="button" id="paperCompileBtn" style="background:var(--good)">Recompile</button>
+      <div class="seg" role="group" id="paperPreviewMode">
+        <button type="button" data-mode="pdf" aria-pressed="true">PDF</button>
+        <button type="button" data-mode="draft">IEEE Live Draft</button>
+      </div>
+      <a class="btn ghost" id="paperDownloadPdf" href="{{ url('paper/pdf') }}?download=1" style="display:none">Download PDF</a>
+      <a class="btn ghost" href="{{ url('paper/export-zip') }}">Export ZIP</a>
+      <button class="btn ghost" type="button" id="paperPrintDraft">Print Draft</button>
+    </div>
+  </div>
+
+  <div class="paper-shell">
+    <aside class="card paper-tree">
+      <div class="controls" style="justify-content:space-between;margin-bottom:8px">
+        <span class="state"><span class="k">Files</span></span>
+        <div class="controls">
+          <button class="btn ghost" type="button" id="paperNewFileBtn" style="padding:4px 8px;font-size:12px">+ File</button>
+          <label class="btn ghost" style="padding:4px 8px;font-size:12px;cursor:pointer">
+            Upload
+            <input type="file" id="paperUploadInput" accept=".png,.jpg,.jpeg,.pdf,.svg,.eps,.cls,.sty,.bib,.tex" hidden>
+          </label>
+        </div>
+      </div>
+      <div id="paperFileList" class="paper-files"></div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+        <div class="sub" style="margin-bottom:6px">Upload locally compiled PDF:</div>
+        <label class="btn ghost" style="width:100%;justify-content:center;font-size:12px;cursor:pointer">
+          Upload main.pdf
+          <input type="file" id="paperUploadPdfInput" accept=".pdf" hidden>
+        </label>
+      </div>
+    </aside>
+
+    <div class="card paper-editor-pane">
+      <div class="paper-snippets">
+        <button class="btn ghost" type="button" data-snip="section">+ Section</button>
+        <button class="btn ghost" type="button" data-snip="figure">+ Figure</button>
+        <button class="btn ghost" type="button" data-snip="table">+ Table</button>
+        <button class="btn ghost" type="button" data-snip="cite">+ Cite</button>
+        <span class="sub" id="paperCursorInfo" style="margin-left:auto">Ln 1</span>
+      </div>
+      <textarea id="paperCode" spellcheck="false" aria-label="LaTeX source editor"></textarea>
+    </div>
+
+    <div class="card paper-preview-pane">
+      <div id="paperPdfWrap" class="paper-preview-body">
+        <iframe id="paperPdfFrame" title="Compiled IEEE PDF Preview" hidden></iframe>
+        <div id="paperPdfEmpty" class="paper-empty"></div>
+      </div>
+      <div id="paperDraftWrap" class="paper-preview-body" hidden>
+        <article id="paperDraftSheet" class="ieee-sheet"></article>
+      </div>
+      <details class="why" id="paperLogBox" style="margin-top:10px">
+        <summary>Compiler Log</summary>
+        <pre id="paperLogPre" class="paper-log"></pre>
+      </details>
+    </div>
+  </div>
+</section>
+
 </div>
 
 {{-- questionnaire modal --}}
@@ -174,7 +256,7 @@
     <h2 id="qTitle" style="margin-top:0;text-transform:none;letter-spacing:0;font-size:18px;color:var(--ink)"></h2>
     <p class="muted" id="qIntro" style="margin-top:0"></p>
     <div id="qItems"></div>
-    <div class="controls" style="margin-top:14px;justify-content:flex-end"><span class="err" id="qErr"></span><button class="btn" id="qSubmit"></button></div>
+    <div class="controls" style="margin-top:14px;justify-content:flex-end"><span class="err" id="qErr"></span><button type="button" class="btn ghost" id="qCancel">Cancel</button><button class="btn" id="qSubmit"></button></div>
   </form>
 </div>
 
@@ -185,5 +267,6 @@ window.RP = {
   user: @json(auth()->user()->only('id', 'name')),
 };
 </script>
+<script src="{{ asset('js/paper-studio.js') }}?v={{ file_exists(public_path('js/paper-studio.js')) ? filemtime(public_path('js/paper-studio.js')) : 1 }}"></script>
 <script src="{{ asset('js/roompulse.js') }}?v={{ file_exists(public_path('js/roompulse.js')) ? filemtime(public_path('js/roompulse.js')) : 1 }}"></script>
 @endsection

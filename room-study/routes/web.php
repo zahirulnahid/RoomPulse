@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\DataController;
 use App\Http\Controllers\Api\InsightController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PaperController;
 use App\Http\Controllers\StudyController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,7 @@ Route::middleware('auth')->group(function () {
         Route::get('ingest-log', [DataController::class, 'ingestLog']);
         Route::get('insights', InsightController::class);
         Route::get('study', [StudyController::class, 'index']);
+        Route::get('study/scenarios', [StudyController::class, 'scenarios']);
         Route::get('study/export/{table}', [StudyController::class, 'export']);
     });
 
@@ -37,7 +39,23 @@ Route::middleware('auth')->group(function () {
         Route::post('participants', [StudyController::class, 'storeParticipant']);
         Route::post('participants/{participant}/advance', [StudyController::class, 'advance']);
         Route::post('events', [StudyController::class, 'storeEvents'])->middleware('throttle:240,1');
+        Route::post('decisions', [StudyController::class, 'storeDecision']);
         Route::post('feedback', [StudyController::class, 'storeFeedback']);
         Route::post('questionnaire', [StudyController::class, 'storeQuestionnaire']);
+    });
+
+    // Overleaf-style IEEE LaTeX Paper Studio (researcher only)
+    Route::prefix('paper')->group(function () {
+        Route::get('files', [PaperController::class, 'index']);
+        Route::get('file', [PaperController::class, 'showFile']);
+        Route::put('file', [PaperController::class, 'saveFile']);
+        Route::post('create', [PaperController::class, 'createFile']);
+        Route::post('upload', [PaperController::class, 'upload']);
+        Route::post('upload-pdf', [PaperController::class, 'uploadPdf']);
+        Route::delete('file', [PaperController::class, 'deleteFile']);
+        Route::post('compile', [PaperController::class, 'compile']);
+        Route::get('pdf', [PaperController::class, 'pdf']);
+        Route::get('asset', [PaperController::class, 'asset']);
+        Route::get('export-zip', [PaperController::class, 'exportZip']);
     });
 });

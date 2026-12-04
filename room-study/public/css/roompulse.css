@@ -1,4 +1,5 @@
 /* RoomPulse v3 additions (base tokens live in layout.blade.php) */
+[hidden]{display:none!important}
 body.bn{font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif}
 .app-nav{display:flex;gap:4px;flex-wrap:wrap;margin:-6px 0 18px;border-bottom:1px solid var(--line)}
 .app-nav button,.app-nav a{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font:inherit;font-weight:600;color:var(--ink2);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
@@ -56,8 +57,21 @@ body.bn{font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif}
 
 /* study */
 .study-banner{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--surface);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.study-banner[hidden]{display:none!important}
 .study-banner .btn{background:var(--surface);color:var(--ink)}
 body.participant .app-nav,body.participant .researcher-only{display:none!important}
+.scenario-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;background:var(--surface2)}
+.decision-card{margin-top:16px;border-top:3px solid var(--s1)}
+.decision-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0 14px}
+.decision-opt{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);cursor:pointer;font-size:13px;font-weight:500;text-align:left;color:var(--ink)}
+.decision-opt:hover{border-color:var(--s1)}
+.decision-opt[aria-pressed=true]{background:rgba(37,99,235,.1);border-color:var(--s1);font-weight:650}
+.readiness-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--surface2)}
+.readiness-ready{color:var(--good);border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.08)}
+.readiness-action,.readiness-caution{color:var(--warn);border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.1)}
+.readiness-critical{color:var(--crit);border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.1)}
+.readiness-offline{color:var(--ink2)}
+.q-sec{margin-top:14px;padding-top:10px;border-top:2px solid var(--line);font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.05em;color:var(--s1)}
 .modal{position:fixed;inset:0;background:rgba(2,6,23,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 14px;z-index:50;overflow:auto}
 .modal.open{display:flex}
 .modal .card{max-width:720px;width:100%}
@@ -73,3 +87,36 @@ body.participant .app-nav,body.participant .researcher-only{display:none!importa
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 :focus-visible{outline:2px solid var(--s1);outline-offset:2px}
 @media (max-width:640px){.wrap{padding:16px 12px 40px}.state .v{font-size:19px}}
+
+/* Paper Studio (Overleaf-style IEEE LaTeX IDE) */
+.paper-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:12px 14px}
+.paper-shell{display:grid;grid-template-columns:220px minmax(320px,1fr) minmax(340px,1fr);gap:12px;align-items:stretch}
+.paper-tree,.paper-editor-pane,.paper-preview-pane{display:flex;flex-direction:column;min-height:72vh;padding:12px}
+.paper-files{display:flex;flex-direction:column;gap:4px;overflow:auto;flex:1}
+.paper-file{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:8px;font-size:12.5px;cursor:pointer;border:1px solid transparent}
+.paper-file:hover{background:var(--surface2);border-color:var(--line)}
+.paper-file.active{background:rgba(37,99,235,.1);border-color:var(--s1);font-weight:650}
+.paper-file .p-del{border:0;background:none;color:var(--ink2);cursor:pointer;padding:2px 5px;border-radius:4px}
+.paper-file .p-del:hover{color:var(--crit);background:rgba(239,68,68,.12)}
+.paper-snippets{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.paper-snippets button{padding:4px 8px;font-size:11.5px}
+#paperCode{flex:1;width:100%;min-height:60vh;resize:none;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface2);color:var(--ink);font:12.5px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
+.paper-preview-body{flex:1;display:flex;flex-direction:column;min-height:60vh}
+#paperPdfFrame{width:100%;flex:1;min-height:62vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.paper-empty{border:1px dashed var(--line);border-radius:10px;padding:22px;font-size:13px;color:var(--ink2);background:var(--surface2);line-height:1.6}
+.paper-log{margin:8px 0 0;max-height:150px;overflow:auto;font-size:11.5px;line-height:1.4;white-space:pre-wrap;color:var(--ink2)}
+.ieee-sheet{background:#fff;color:#111;border:1px solid var(--line);border-radius:8px;padding:26px 28px;overflow:auto;max-height:66vh;font-family:"Times New Roman",Georgia,serif;font-size:11px;line-height:1.38}
+.ieee-head{text-align:center;margin-bottom:14px}
+.ieee-title{font-size:18px;font-weight:700;line-height:1.2;margin:0 0 8px}
+.ieee-authors{font-size:10.5px;color:#333;margin-bottom:8px}
+.ieee-cols{column-count:2;column-gap:16px;text-align:justify}
+.ieee-cols h3{font-size:11.5px;text-transform:uppercase;text-align:center;letter-spacing:.03em;margin:10px 0 4px}
+.ieee-cols h4{font-size:11px;font-style:italic;margin:7px 0 3px}
+.ieee-abs{font-weight:700;margin-bottom:6px;font-size:10.5px}
+.ieee-fig{break-inside:avoid;margin:8px 0;text-align:center}
+.ieee-fig img{max-width:100%;height:auto;border:1px solid #e5e7eb}
+.ieee-cap{font-size:9.5px;margin-top:3px;color:#333}
+.ieee-tbl{width:100%;border-collapse:collapse;font-size:9.5px;margin:6px 0;break-inside:avoid}
+.ieee-tbl th,.ieee-tbl td{border-top:1px solid #333;border-bottom:1px solid #999;padding:3px 4px;white-space:normal}
+@media (max-width:1080px){.paper-shell{grid-template-columns:1fr}.paper-tree,.paper-editor-pane,.paper-preview-pane{min-height:340px}}
+@media print{body *{visibility:hidden}#paperDraftWrap,#paperDraftWrap *{visibility:visible}#paperDraftWrap{position:fixed;inset:0;background:#fff}.ieee-sheet{max-height:none;border:0;padding:0}}

@@ -165,4 +165,128 @@ class InsightsAndStudyTest extends TestCase
         config(['roomstudy.deploy_token' => '']);
         $this->get('/api/migrate?token=')->assertNotFound();
     }
+
+    public function test_stuck_pir_sensor_is_flagged_and_excluded_from_occupancy(): void
+    {
+        $d = $this->device();
+        $this->readings(15, ['motion_s' => 60, 'motion_events' => 0, 'sound_max' => 5, 'wifi_devices' => 1]);
+        $r = app(RoomInsights::class)->forDevice($d);
+
+        $faults = collect($r['quality']['issues'])->where('code', 'sensor_fault')->pluck('params.sensor')->all();
+        $this->assertContains('PIR Motion', $faults);
+        $this->assertSame('empty', $r['states']['occupancy']['state']);
+    }
+
+    public function test_transient_aerosol_spike_is_disambiguated_from_gas_hazard(): void
+    {
+        $d = $this->device();
+        $this->readings(15, function ($i) {
+            $t = 14 - $i; // chronological 0..14
+            if ($t >= 2 && $t <= 4) {
+                return ['mq2_avg' => 230, 'mq2_max' => 290, 'mq135_avg' => 520, 'mq135_max' => 560, 'motion_s' => 15, 'motion_events' => 2];
+            }
+            if ($t > 4) {
+                $decay = $t - 4;
+
+                return [
+                    'mq2_avg' => max(102, 210 - $decay * 15),
+                    'mq2_max' => max(106, 225 - $decay * 16),
+                    'mq135_avg' => max(405, 500 - $decay * 12),
+                    'mq135_max' => max(412, 515 - $decay * 12),
+                ];
+            }
+
+            return [];
+        });
+
+        $r = app(RoomInsights::class)->forDevice($d);
+        $this->assertFalse($r['states']['air']['gas_alert']);
+        $this->assertTrue($r['states']['air']['aerosol_like']);
+        $this->assertContains('aerosol_spike', array_column($r['recommendations'], 'code'));
+        $this->assertNotContains('gas_check', array_column($r['recommendations'], 'code'));
+    }
+
+    public function test_solo_focus_and_energy_save_recommendations(): void
+    {
+        $d = $this->device();
+        $this->readings(15, fn ($i) => [
+            'wifi_devices' => 2,
+            'sound_max' => 10,
+            'motion_s' => $i % 4 === 0 ? 10 : 0,
+            'motion_events' => $i % 4 === 0 ? 1 : 0,
+        ]);
+        $focusRes = app(RoomInsights::class)->forDevice($d);
+        $this->assertContains('focus_mode', array_column($focusRes['recommendations'], 'code'));
+
+        // Prior 20m occupied followed by 15m empty triggers energy_save
+        Reading::query()->delete();
+        $this->readings(20, ['motion_s' => 25, 'motion_events' => 3, 'wifi_devices' => 4], 16 * 60);
+        $this->readings(15, ['motion_s' => 0, 'motion_events' => 0, 'wifi_devices' => 1]);
+        $energyRes = app(RoomInsights::class)->forDevice($d);
+        $this->assertContains('energy_save', array_column($energyRes['recommendations'], 'code'));
+    }
+
+    public function test_hitl_normal_feedback_adapts_recommendations(): void
+    {
+        $d = $this->device();
+        $this->readings(15, ['mq135_avg' => 630, 'mq135_max' => 640, 'motion_s' => 20, 'motion_events' => 2, 'wifi_devices' => 3]);
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->postJson('/study/feedback', [
+            'device_id' => 'node-a', 'insight_code' => 'ventilate', 'verdict' => 'normal', 'tier' => 4,
+        ])->assertOk();
+
+        $r = app(RoomInsights::class)->forDevice($d);
+        $this->assertGreaterThanOrEqual(1, $r['hitl']['normal_overrides']['ventilate'] ?? 0);
+        $this->assertTrue($r['hitl']['adapted']);
+    }
+
+    public function test_scenarios_decisions_and_expanded_questionnaires(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $p = $this->postJson('/study/participants', ['consent' => true, 'language' => 'bn'])->assertCreated()->json();
+        $scenarios = $this->getJson('/data/study/scenarios')->assertOk()->json('scenarios');
+        $this->assertCount(6, $scenarios);
+
+        $byId = collect($scenarios)->keyBy('id');
+        $this->assertContains('focus_mode', array_column($byId['focus_normal']['insights']['recommendations'], 'code'));
+        $this->assertContains('ventilate', array_column($byId['stuffy_ventilation']['insights']['recommendations'], 'code'));
+        $this->assertContains('aerosol_spike', array_column($byId['air_freshener_false_alarm']['insights']['recommendations'], 'code'));
+        $this->assertContains('energy_save', array_column($byId['empty_energy_waste']['insights']['recommendations'], 'code'));
+        $this->assertSame('gas_check', $byId['gas_smoke_hazard']['insights']['recommendations'][0]['code']);
+        $this->assertContains('sensor_fault', array_column($byId['pir_stuck_fault']['insights']['quality']['issues'], 'code'));
+
+        $this->postJson('/study/decisions', [
+            'participant_code' => $p['code'],
+            'tier' => 4,
+            'scenario_id' => 'air_freshener_false_alarm',
+            'selected_action' => 'normal_ready',
+            'expected_action' => 'normal_ready',
+            'confidence' => 6,
+            'latency_ms' => 4200,
+        ])->assertOk()->assertJson(['ok' => true, 'is_correct' => true]);
+
+        $this->postJson('/study/questionnaire', ['participant_code' => $p['code'], 'tier' => 4, 'instrument' => 'workload', 'answers' => [2, 2, 3, 1]])
+            ->assertOk()->assertJson(['score' => 2]);
+        $this->postJson('/study/questionnaire', ['participant_code' => $p['code'], 'tier' => 4, 'instrument' => 'privacy', 'answers' => [7, 6, 5]])
+            ->assertOk()->assertJson(['score' => 6]);
+        $this->postJson('/study/questionnaire', ['participant_code' => $p['code'], 'tier' => 4, 'instrument' => 'seq', 'answers' => [6]])
+            ->assertOk()->assertJson(['score' => 6]);
+
+        // Fallback participant_id event logging resolves participant_code
+        $this->postJson('/study/events', ['events' => [
+            ['event' => 'explain_open', 'tier' => 4, 'participant_id' => $p['id'], 'scenario_id' => 'air_freshener_false_alarm'],
+        ]])->assertOk()->assertJson(['stored' => 1]);
+
+        $study = $this->getJson('/data/study')->assertOk();
+        $tier4 = collect($study->json('by_tier'))->firstWhere('tier', 4);
+        $this->assertEquals(100.0, $tier4['decisions']['accuracy_pct']);
+        $this->assertEquals(6.0, $tier4['privacy']['mean']);
+        $this->assertSame(1, $tier4['explain_opens']);
+
+        $csv = $this->get('/data/study/export/study_decisions')->assertOk()->streamedContent();
+        $this->assertStringContainsString('air_freshener_false_alarm', $csv);
+    }
 }

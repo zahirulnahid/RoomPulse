@@ -1,0 +1,116 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{RoomPulse: Evaluating Information Abstraction, Explainability, and Calibrated Trust in Zero-App, Privacy-Preserving Ambient Room Monitoring}
+
+\author{
+\IEEEauthorblockN{First Author}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{University / Affiliation}\\
+City, Country \\
+email@example.edu}
+\and
+\IEEEauthorblockN{Second Author}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{University / Affiliation}\\
+City, Country \\
+email2@example.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Ambient room monitoring can support air-quality awareness, workplace focus, energy conservation, and safety without requiring occupants to install mobile applications or wearables. However, camera- and microphone-based systems introduce privacy resistance, while conventional low-cost sensor dashboards either expose raw telemetry or opaque alerts that increase cognitive workload and miscalibrated trust. We present \textbf{RoomPulse}, an open, low-cost (\textless BDT 5,000) ESP8266 ambient sensing node and bilingual (English/Bangla) explainable web platform that combines passive motion, vibration, gas/VOC (MQ-2, MQ-135), sound envelope, and on-board SHA-256 salted Wi-Fi occupancy discovery without capturing images, audio, or raw MAC addresses. To disentangle information abstraction from explainability, we evaluate four interface tiers---\textit{Raw Data}, \textit{Summary}, \textit{Advice Only}, and \textit{Explainable Advice}---in a counterbalanced within-subject study ($N \ge 15$) across six reproducible scenarios, including benign false alarms (transient aerosol spray) and sensor faults.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Human-Computer Interaction, Ambient Intelligence, Explainable AI, Calibrated Trust, Privacy-by-Design, Low-Cost IoT
+\end{IEEEkeywords}
+
+\section{Introduction}
+Indoor spaces---such as shared offices, study labs, dormitories, and family homes---benefit from timely awareness of air quality, occupancy, acoustic etiquette, energy waste, and safety hazards. Prior smart-home systems largely rely on intrusive optical or acoustic sensing \cite{doyle2026distsense,portet2015sweethome}, costly edge GPUs, or body-worn devices \cite{ijtech2023mobile} that occupants abandon or resist. Moreover, most ambient monitoring studies stop at algorithmic anomaly classification \cite{cook2013casas,hbu2016anomaly,jiot2021nonintrusive} without evaluating how interface design affects human decision accuracy, cognitive workload, and trust calibration.
+
+In this paper, we shift away from clinical-only elder surveillance toward general-purpose, zero-app everyday room intelligence. Only remote checkers or room managers interact with the web interface, while people inside the room require no phone app or wearable. We address four research questions:
+\begin{itemize}
+    \item \textbf{RQ1:} How do four disentangled UI abstraction tiers affect decision accuracy, decision latency, and usability (SUS)?
+    \item \textbf{RQ2:} Do baseline-grounded explanations and confidence cues improve calibrated trust during false alarms (e.g., air freshener spikes) and sensor faults, or induce over-reliance?
+    \item \textbf{RQ3:} How do autonomy-preserving phrasing, human-in-the-loop (HITL) feedback, and privacy granularity controls affect perceived privacy, autonomy, and workload?
+    \item \textbf{RQ4:} Can an ultra-low-cost ESP8266 node reliably support multi-signal context inference and routine baselines?
+\end{itemize}
+
+\section{Related Work}
+\subsection{Privacy-Preserving Ambient Sensing}
+Foundational benchmarks such as CASAS \cite{cook2013casas} and non-intrusive PIR architectures \cite{jiot2021nonintrusive} demonstrate that binary motion and contact events capture behavioral routines without cameras or microphones. Recent reviews confirm that optical and continuous audio pipelines trigger severe privacy backlash \cite{sensors2025overview,chchi2024conversational}, even when processed locally on expensive edge accelerators \cite{doyle2026distsense}.
+
+\subsection{Explainability, Trust Calibration, and HCI Gaps}
+While recent explainable systems generate visual dashboards \cite{assets2023explain} or natural-language drift summaries \cite{xbcd2026arxiv}, existing evaluations often confound prescriptive recommendations with supporting evidence and rarely test false-alarm resilience, sensor-fault transparency, or Global South reliability constraints (power outages and bilingual interfaces).
+
+\section{System Design: RoomPulse}
+\subsection{Zero-App Low-Cost Hardware Architecture}
+Each RoomPulse sensing node uses an ESP8266 (NodeMCU) wired through an HP4067 16-channel analog multiplexer to MQ-2 (combustible gas/smoke), MQ-135 (VOC/air quality), and KY-038 (sound envelope peak-to-peak amplitude, no audio storage), alongside an HC-SR501 PIR sensor and SW-420 vibration switch. Every five minutes, the node issues local ARP requests and hashes discovered MAC addresses on-board using salted SHA-256 (12 hex characters) before transmission, ensuring zero raw MAC addresses leave the room. A 180-minute ring buffer preserves telemetry across Wi-Fi or power interruptions.
+
+\subsection{Explainable Context Inference and HITL Adaptation}
+Server-side inference computes personalized 7-day rolling percentile baselines per node to accommodate low-cost sensor drift. Multi-sensor occupancy fuses PIR motion, sound peaks, vibration, and extra Wi-Fi devices while automatically excluding stuck-HIGH PIR faults. Transient aerosol spikes (e.g., air freshener) are disambiguated from sustained gas hazards using peak-to-tail decay and slope analysis. Users can click \textit{Normal here} to adapt hourly baselines via a human-in-the-loop feedback loop.
+
+\section{HCI Evaluation Methodology}
+\subsection{Four Disentangled Interface Tiers}
+We isolate presentation effects using a 4$\times$4 balanced Williams Latin Square across:
+\begin{enumerate}
+    \item \textbf{Tier 1 (Raw Data):} One-minute numeric sensor logs.
+    \item \textbf{Tier 2 (Summary):} Inferred occupancy, air, noise, comfort, and readiness badges.
+    \item \textbf{Tier 3 (Advice):} Autonomy-preserving action cards without confidence or evidence.
+    \item \textbf{Tier 4 (Explainable):} Advice augmented with confidence meters, expandable baseline evidence (\textit{Why?}), and HITL adaptation.
+\end{enumerate}
+
+\subsection{Scenarios and Measures}
+Participants evaluate six standardized vignettes generated from the live inference engine: (S1) quiet solo focus work, (S2) stuffy closed-door meeting, (S3) transient air-freshener false alarm, (S4) recently vacated office energy waste, (S5) sustained gas/smoke hazard, and (S6) stuck PIR sensor fault. We record objective decision accuracy, decision latency (ms), SEQ, SUS (0--100), adapted Jian Trust (1--7), Clarity, short NASA-TLX workload, and perceived privacy/autonomy.
+
+\section{Results}
+% Upload figures to figures/ and insert using \includegraphics
+% Example:
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=\linewidth]{figures/architecture.png}
+%   \caption{RoomPulse hardware and 4-tier explainable architecture.}
+%   \label{fig:arch}
+% \end{figure}
+
+\begin{table}[htbp]
+\caption{Summary of Within-Subject Study Metrics Across Four Tiers ($N=15$)}
+\label{tab:results}
+\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Metric} & \textbf{Tier 1} & \textbf{Tier 2} & \textbf{Tier 3} & \textbf{Tier 4} \\
+\midrule
+Decision Accuracy (\%) & -- & -- & -- & -- \\
+Decision Latency (s) & -- & -- & -- & -- \\
+SUS Score (0--100) & -- & -- & -- & -- \\
+Trust (1--7) & -- & -- & -- & -- \\
+Workload (NASA-TLX) & -- & -- & -- & -- \\
+Perceived Privacy (1--7) & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Limitations}
+Discuss findings on abstraction vs.\ explainability, trust calibration on false alarms (S3) and stuck sensors (S6), MAC randomization limits on Wi-Fi occupancy proxies, and sampling scope.
+
+\section{Conclusion}
+RoomPulse demonstrates that sub-BDT 5,000 ambient IoT nodes paired with disentangled, explainable, bilingual UI feedback can transform raw environmental signals into trustworthy everyday decisions without cameras, microphones, or occupant apps.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -21,4 +21,9 @@ return [
 
     // Max records accepted in one push
     'max_records' => 500,
+
+    // Optional LaTeX compilation settings for Paper Studio (local pdflatex path or remote compiler API)
+    'paper_pdflatex_bin' => env('PAPER_PDFLATEX_BIN', ''),
+    'paper_compiler_url' => env('PAPER_COMPILER_URL', ''),
+    'paper_compiler_token' => env('PAPER_COMPILER_TOKEN', ''),
 ];

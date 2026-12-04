@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\InsightFeedback;
 use App\Models\QuestionnaireResponse;
+use App\Models\StudyDecision;
 use App\Models\StudyParticipant;
 use App\Models\UiEvent;
+use App\Services\StudyScenarios;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,9 +15,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Within-subject study of 4 interface tiers:
- *   1 Raw data · 2 Summary states · 3 Recommendation · 4 Recommendation + explanation
- * Order per participant follows a balanced Latin square; after each tier the participant answers
- * SUS + trust + understanding questionnaires. All interactions are logged for behavioural measures.
+ *   1 Raw data · 2 Summary states · 3 Advice · 4 Advice + explanation
+ * Order per participant follows a balanced Latin square; participants complete reproducible
+ * room vignettes (measuring accuracy & decision latency across all 4 tiers), then submit
+ * SEQ + SUS + Jian Trust + Clarity + NASA-TLX workload + Perceived Privacy questionnaires.
  */
 class StudyController extends Controller
 {
@@ -25,18 +28,33 @@ class StudyController extends Controller
     {
         $participants = StudyParticipant::orderBy('id')->get();
         $q = QuestionnaireResponse::all();
+        $decisions = StudyDecision::all();
+        $feedback = InsightFeedback::all();
 
         $byTier = [];
         foreach ([1, 2, 3, 4] as $tier) {
             $rows = $q->where('tier', $tier);
-            $fb = InsightFeedback::where('tier', $tier)->get();
+            $fb = $feedback->where('tier', $tier);
+            $dec = $decisions->where('tier', $tier);
+            $decTotal = $dec->count();
+            $decCorrect = $dec->where('is_correct', true)->count();
+
             $byTier[] = [
                 'tier' => $tier,
                 'n' => $rows->where('instrument', 'sus')->count(),
                 'sus' => $this->stats($rows->where('instrument', 'sus')->pluck('score')),
                 'trust' => $this->stats($rows->where('instrument', 'trust')->pluck('score')),
                 'understanding' => $this->stats($rows->where('instrument', 'understanding')->pluck('score')),
+                'workload' => $this->stats($rows->where('instrument', 'workload')->pluck('score')),
+                'privacy' => $this->stats($rows->where('instrument', 'privacy')->pluck('score')),
+                'seq' => $this->stats($rows->where('instrument', 'seq')->pluck('score')),
                 'seconds' => $this->stats($rows->where('instrument', 'sus')->pluck('seconds_on_tier')),
+                'decisions' => [
+                    'total' => $decTotal,
+                    'correct' => $decCorrect,
+                    'accuracy_pct' => $decTotal > 0 ? round(($decCorrect / $decTotal) * 100, 1) : null,
+                    'latency_ms' => $this->stats($dec->pluck('latency_ms')),
+                ],
                 'feedback' => [
                     'total' => $fb->count(),
                     'correct' => $fb->where('verdict', 'correct')->count(),
@@ -52,10 +70,16 @@ class StudyController extends Controller
             'by_tier' => $byTier,
             'counts' => [
                 'events' => UiEvent::count(),
-                'feedback' => InsightFeedback::count(),
-                'questionnaires' => QuestionnaireResponse::count(),
+                'feedback' => $feedback->count(),
+                'decisions' => $decisions->count(),
+                'questionnaires' => $q->count(),
             ],
         ]);
+    }
+
+    public function scenarios(StudyScenarios $scenarios): JsonResponse
+    {
+        return response()->json(['scenarios' => $scenarios->all()]);
     }
 
     public function storeParticipant(Request $request): JsonResponse
@@ -101,6 +125,42 @@ class StudyController extends Controller
         return response()->json($participant->fresh());
     }
 
+    public function storeDecision(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'participant_code' => ['nullable', 'exists:study_participants,code'],
+            'participant_id' => ['nullable', 'integer', 'exists:study_participants,id'],
+            'tier' => ['required', 'integer', 'between:1,4'],
+            'scenario_id' => ['required', 'string', 'max:40'],
+            'device_id' => ['nullable', 'string', 'max:40'],
+            'selected_action' => ['required', 'string', 'max:40'],
+            'expected_action' => ['required', 'string', 'max:40'],
+            'confidence' => ['nullable', 'integer', 'between:1,7'],
+            'latency_ms' => ['nullable', 'integer', 'min:0', 'max:3600000'],
+        ]);
+
+        $code = $this->resolveParticipantCode($data['participant_code'] ?? null, $data['participant_id'] ?? null);
+        if (! $code) {
+            return response()->json(['message' => 'participant_code is required'], 422);
+        }
+
+        $isCorrect = $data['selected_action'] === $data['expected_action'];
+        $dec = StudyDecision::updateOrCreate(
+            ['participant_code' => $code, 'tier' => $data['tier'], 'scenario_id' => $data['scenario_id']],
+            [
+                'device_id' => $data['device_id'] ?? null,
+                'selected_action' => $data['selected_action'],
+                'expected_action' => $data['expected_action'],
+                'is_correct' => $isCorrect,
+                'confidence' => $data['confidence'] ?? null,
+                'latency_ms' => $data['latency_ms'] ?? null,
+                'ts_unix' => time(),
+            ],
+        );
+
+        return response()->json(['ok' => true, 'id' => $dec->id, 'is_correct' => $dec->is_correct]);
+    }
+
     public function storeEvents(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -108,22 +168,40 @@ class StudyController extends Controller
             'events.*.event' => ['required', 'string', 'max:40'],
             'events.*.target' => ['nullable', 'string', 'max:80'],
             'events.*.tier' => ['nullable', 'integer', 'between:1,4'],
+            'events.*.scenario_id' => ['nullable', 'string', 'max:40'],
+            'events.*.device_id' => ['nullable', 'string', 'max:40'],
             'events.*.participant_code' => ['nullable', 'string', 'max:20'],
+            'events.*.participant_id' => ['nullable', 'integer'],
             'events.*.client_ms' => ['nullable', 'integer'],
             'events.*.payload' => ['nullable', 'array'],
         ]);
+
+        $ids = collect($data['events'])->pluck('participant_id')->filter()->unique()->values();
+        $codeById = $ids->isNotEmpty() ? StudyParticipant::whereIn('id', $ids)->pluck('code', 'id') : collect();
+
         $uid = $request->user()->id;
         $now = time();
-        $rows = array_map(fn ($e) => [
-            'participant_code' => $e['participant_code'] ?? null,
-            'user_id' => $uid,
-            'tier' => $e['tier'] ?? null,
-            'event' => $e['event'],
-            'target' => $e['target'] ?? null,
-            'payload' => isset($e['payload']) ? json_encode($e['payload']) : null,
-            'client_ms' => $e['client_ms'] ?? null,
-            'ts_unix' => $now,
-        ], $data['events']);
+        $rows = array_map(function ($e) use ($uid, $now, $codeById) {
+            $payload = $e['payload'] ?? [];
+            if (! empty($e['device_id']) && ! isset($payload['device_id'])) {
+                $payload['device_id'] = $e['device_id'];
+            }
+            $pid = $e['participant_id'] ?? null;
+            $code = $e['participant_code'] ?? ($pid ? ($codeById[$pid] ?? null) : null);
+
+            return [
+                'participant_code' => $code,
+                'user_id' => $uid,
+                'tier' => $e['tier'] ?? null,
+                'scenario_id' => $e['scenario_id'] ?? null,
+                'event' => $e['event'],
+                'target' => $e['target'] ?? null,
+                'payload' => $payload ? json_encode($payload) : null,
+                'client_ms' => $e['client_ms'] ?? null,
+                'ts_unix' => $now,
+            ];
+        }, $data['events']);
+
         UiEvent::insert($rows);
 
         return response()->json(['ok' => true, 'stored' => count($rows)]);
@@ -138,10 +216,17 @@ class StudyController extends Controller
             'confidence' => ['nullable', 'numeric', 'between:0,1'],
             'verdict' => ['required', 'in:correct,wrong,normal'],
             'tier' => ['nullable', 'integer', 'between:1,4'],
+            'scenario_id' => ['nullable', 'string', 'max:40'],
             'participant_code' => ['nullable', 'string', 'max:20'],
+            'participant_id' => ['nullable', 'integer'],
             'comment' => ['nullable', 'string', 'max:500'],
             'snapshot' => ['nullable', 'array'],
         ]);
+
+        $code = $this->resolveParticipantCode($data['participant_code'] ?? null, $data['participant_id'] ?? null);
+        unset($data['participant_id']);
+        $data['participant_code'] = $code;
+
         $fb = InsightFeedback::create($data + ['user_id' => $request->user()->id, 'ts_unix' => time()]);
 
         return response()->json(['ok' => true, 'id' => $fb->id]);
@@ -152,16 +237,20 @@ class StudyController extends Controller
         $data = $request->validate([
             'participant_code' => ['required', 'exists:study_participants,code'],
             'tier' => ['required', 'integer', 'between:1,4'],
-            'instrument' => ['required', 'in:sus,trust,understanding'],
+            'instrument' => ['required', 'in:sus,trust,understanding,workload,privacy,seq'],
             'answers' => ['required', 'array', 'min:1', 'max:20'],
             'answers.*' => ['required', 'integer', 'between:1,7'],
             'seconds_on_tier' => ['nullable', 'integer', 'min:0'],
         ]);
 
+        if ($data['instrument'] === 'sus' && collect($data['answers'])->contains(fn ($v) => $v < 1 || $v > 5)) {
+            return response()->json(['message' => 'SUS answers must be between 1 and 5'], 422);
+        }
+
         $score = match ($data['instrument']) {
             'sus' => QuestionnaireResponse::susScore($data['answers']),
             'trust' => QuestionnaireResponse::likertMean($data['answers'], self::TRUST_REVERSED, 7),
-            'understanding' => QuestionnaireResponse::likertMean($data['answers'], [], 7),
+            'understanding', 'workload', 'privacy', 'seq' => QuestionnaireResponse::likertMean($data['answers'], [], 7),
         };
         if ($data['instrument'] === 'sus' && $score === null) {
             return response()->json(['message' => 'SUS needs exactly 10 answers'], 422);
@@ -178,7 +267,7 @@ class StudyController extends Controller
     /** CSV export of a study table (long format, ready for R / SPSS / pandas). */
     public function export(string $table): StreamedResponse
     {
-        $allowed = ['study_participants', 'ui_events', 'insight_feedback', 'questionnaire_responses'];
+        $allowed = ['study_participants', 'ui_events', 'insight_feedback', 'questionnaire_responses', 'study_decisions'];
         abort_unless(in_array($table, $allowed, true), 404);
 
         return response()->streamDownload(function () use ($table) {
@@ -194,6 +283,15 @@ class StudyController extends Controller
             }
             fclose($out);
         }, $table.'_'.date('Ymd_His').'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
+    }
+
+    private function resolveParticipantCode(?string $code, ?int $id): ?string
+    {
+        if ($code) {
+            return $code;
+        }
+
+        return $id ? StudyParticipant::where('id', $id)->value('code') : null;
     }
 
     private function stats($values): ?array
