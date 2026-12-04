@@ -4,7 +4,6 @@ use App\Http\Controllers\Api\DataController;
 use App\Http\Controllers\Api\InsightController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\PaperController;
 use App\Http\Controllers\StudyController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,21 +43,5 @@ Route::middleware('auth')->group(function () {
         Route::post('feedback', [StudyController::class, 'storeFeedback']);
         Route::delete('feedback/{feedback}', [StudyController::class, 'destroyFeedback']);
         Route::post('questionnaire', [StudyController::class, 'storeQuestionnaire']);
-    });
-
-    // Overleaf-style IEEE LaTeX Paper Studio (researcher only)
-    Route::prefix('paper')->group(function () {
-        Route::get('files', [PaperController::class, 'index']);
-        Route::get('file', [PaperController::class, 'showFile']);
-        Route::put('file', [PaperController::class, 'saveFile']);
-        Route::post('create', [PaperController::class, 'createFile']);
-        Route::post('upload', [PaperController::class, 'upload']);
-        Route::post('upload-pdf', [PaperController::class, 'uploadPdf']);
-        Route::delete('file', [PaperController::class, 'deleteFile']);
-        Route::post('reset', [PaperController::class, 'reset']);
-        Route::post('compile', [PaperController::class, 'compile']);
-        Route::get('pdf', [PaperController::class, 'pdf']);
-        Route::get('asset', [PaperController::class, 'asset']);
-        Route::get('export-zip', [PaperController::class, 'exportZip']);
     });
 });

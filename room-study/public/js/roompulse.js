@@ -9,7 +9,7 @@
   const fmtFull = t => new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const ago = s => s < 60 ? s + 's ago' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago';
 
-  const VIEWS = ['overview', 'insights', 'signals', 'study', 'data', 'paper'];
+  const VIEWS = ['overview', 'insights', 'signals', 'study', 'data'];
   const HIDDEN_KEY = 'rp_hidden_devices';
   const loadHidden = () => { try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]')); } catch { return new Set(); } };
   const saveHidden = set => { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...set])); } catch {} };
@@ -18,7 +18,7 @@
     en: {
       loading: 'Loading…', refresh: 'Refresh', logout: 'Log out',
       'nav.overview': 'Overview', 'nav.insights': 'Insights', 'nav.signals': 'Signals & Logs',
-      'nav.study': 'HCI Study', 'nav.data': 'Data & Devices', 'nav.paper': 'Paper Studio',
+      'nav.study': 'HCI Study', 'nav.data': 'Data & Devices',
       'nav.back': '← Back',
       'src.live': 'Live Room', 'src.scenarios': 'Study Scenarios',
       'mode.expert': 'Mode: Expert', 'mode.simple': 'Mode: Simple',
@@ -64,7 +64,7 @@
     bn: {
       loading: 'লোড হচ্ছে…', refresh: 'রিফ্রেশ', logout: 'লগ আউট',
       'nav.overview': 'সারসংক্ষেপ', 'nav.insights': 'ইনসাইটস', 'nav.signals': 'সিগন্যাল ও লগ',
-      'nav.study': 'গবেষণা', 'nav.data': 'ডাটা ও ডিভাইস', 'nav.paper': 'পেপার স্টুডিও',
+      'nav.study': 'গবেষণা', 'nav.data': 'ডাটা ও ডিভাইস',
       'nav.back': '← পেছনে যান',
       'src.live': 'লাইভ রুম', 'src.scenarios': 'স্টাডি সিনারিও',
       'mode.expert': 'মোড: এক্সপার্ট', 'mode.simple': 'মোড: সহজ (Simple)',
@@ -418,7 +418,6 @@
     if (v === 'signals') loadSeries();
     if (v === 'insights') loadInsights();
     if (v === 'study') loadStudy();
-    if (v === 'paper') window.PaperStudio?.load();
   }
 
   // ---------- Charts ----------
