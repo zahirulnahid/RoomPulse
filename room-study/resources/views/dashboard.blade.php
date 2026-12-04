@@ -19,11 +19,13 @@
   </div>
   <div class="controls">
     <select id="device" aria-label="Room"></select>
-    <div class="seg researcher-only" role="group" aria-label="Time range" id="range">
+    <div class="seg researcher-only expert-only" role="group" aria-label="Time range" id="range">
       <button data-m="15">15m</button><button data-m="60">1h</button><button data-m="360" aria-pressed="true">6h</button>
       <button data-m="1440">24h</button><button data-m="10080">7d</button>
     </div>
+    <button class="btn ghost researcher-only" id="modeBtn" type="button" data-i18n="mode.expert"></button>
     <button class="btn ghost" id="privacyBtn" type="button" data-i18n="privacy.detailed"></button>
+    <button class="btn ghost" id="helpBtn" type="button" data-i18n="help.btn"></button>
     <button class="btn ghost lang" id="langBtn" type="button" aria-label="Language">বাংলা</button>
     <button class="btn ghost researcher-only" id="refreshBtn" type="button" data-i18n="refresh"></button>
     <form method="post" action="{{ route('logout') }}" style="margin:0" class="researcher-only">@csrf<button class="btn ghost" data-i18n="logout"></button></form>
@@ -33,14 +35,36 @@
 <nav class="app-nav" role="tablist" aria-label="Sections">
   <a href="#overview" role="tab" data-view="overview" aria-selected="true" data-i18n="nav.overview"></a>
   <a href="#insights" role="tab" data-view="insights" data-i18n="nav.insights"></a>
-  <a href="#signals" role="tab" data-view="signals" data-i18n="nav.signals"></a>
-  <a href="#study" role="tab" data-view="study" data-i18n="nav.study"></a>
-  <a href="#data" role="tab" data-view="data" data-i18n="nav.data"></a>
-  <a href="#paper" role="tab" data-view="paper" class="researcher-only" data-i18n="nav.paper"></a>
+  <a href="#signals" role="tab" data-view="signals" class="expert-only" data-i18n="nav.signals"></a>
+  <a href="#study" role="tab" data-view="study" class="expert-only" data-i18n="nav.study"></a>
+  <a href="#data" role="tab" data-view="data" class="expert-only" data-i18n="nav.data"></a>
+  <a href="#paper" role="tab" data-view="paper" class="researcher-only expert-only" data-i18n="nav.paper"></a>
 </nav>
+
+<div class="page-bar researcher-only" id="pageBar">
+  <div class="controls">
+    <button type="button" class="btn ghost" id="pageBackBtn" style="padding:5px 11px;font-size:12.5px">← Back</button>
+    <span class="sub" id="pageCrumb">Overview</span>
+  </div>
+  <div class="controls page-jumps" aria-label="Quick page navigation">
+    <button type="button" class="btn ghost" data-jump="overview" data-i18n="nav.overview"></button>
+    <button type="button" class="btn ghost" data-jump="insights" data-i18n="nav.insights"></button>
+    <button type="button" class="btn ghost expert-only" data-jump="signals" data-i18n="nav.signals"></button>
+    <button type="button" class="btn ghost expert-only" data-jump="study" data-i18n="nav.study"></button>
+    <button type="button" class="btn ghost expert-only" data-jump="data" data-i18n="nav.data"></button>
+    <button type="button" class="btn ghost expert-only" data-jump="paper" data-i18n="nav.paper"></button>
+  </div>
+</div>
 
 {{-- ============ OVERVIEW ============ --}}
 <section class="view active" id="view-overview" aria-label="Overview">
+  <div class="card onboard-banner" id="onboardBanner" hidden>
+    <div><b data-i18n="help.banner_title"></b> <span class="sub" data-i18n="help.banner_sub"></span></div>
+    <div class="controls">
+      <button class="btn" type="button" id="openGuideBannerBtn" style="padding:5px 11px;font-size:12.5px" data-i18n="help.open"></button>
+      <button class="btn ghost" type="button" id="dismissOnboardBtn" style="padding:5px 11px;font-size:12.5px">Dismiss</button>
+    </div>
+  </div>
   <div class="controls" id="hiddenBar" style="margin-bottom:12px;display:none">
     <span class="sub" id="hiddenCount"></span>
     <button class="btn ghost" id="toggleHiddenBtn" type="button" style="padding:4px 10px;font-size:12px"></button>
@@ -53,11 +77,11 @@
   <div class="tierbar">
     <h2 style="margin:0"><span id="insTitle"></span></h2>
     <div class="controls">
-      <div class="seg researcher-only" role="group" aria-label="Source mode" id="sourceSeg">
+      <div class="seg researcher-only expert-only" role="group" aria-label="Source mode" id="sourceSeg">
         <button data-src="live" aria-pressed="true" data-i18n="src.live"></button>
         <button data-src="scenarios" data-i18n="src.scenarios"></button>
       </div>
-      <div class="seg researcher-only" role="group" aria-label="Interface tier" id="tierSeg">
+      <div class="seg researcher-only expert-only" role="group" aria-label="Interface tier" id="tierSeg">
         <button data-tier="1">1 · <span data-i18n="tier.1"></span></button>
         <button data-tier="2">2 · <span data-i18n="tier.2"></span></button>
         <button data-tier="3">3 · <span data-i18n="tier.3"></span></button>
@@ -71,6 +95,7 @@
 
 {{-- ============ SIGNALS (charts, KPIs, logs) ============ --}}
 <section class="view" id="view-signals" aria-label="Signals">
+  <div id="signalsSummary" style="margin-bottom:12px"></div>
   <div class="kpis" id="kpis" style="margin-top:0"></div>
   <h2><span><span data-i18n="signals.title"></span> <span id="devname" style="text-transform:none;letter-spacing:0"></span></span></h2>
   <div class="charts">
@@ -113,6 +138,9 @@
       <form class="grid" id="newParticipant">
         <label><span data-i18n="study.code"></span><input name="code" placeholder="P01" maxlength="20"></label>
         <label><span data-i18n="study.group"></span><input name="group" placeholder="student / staff"></label>
+        <label><span>Age Group</span><select name="age_group"><option value="">—</option><option value="18-24">18–24</option><option value="25-34">25–34</option><option value="35-44">35–44</option><option value="45+">45+</option></select></label>
+        <label><span>Tech Experience</span><select name="tech_level"><option value="">—</option><option value="novice">Novice</option><option value="occasional">Occasional</option><option value="expert">Expert</option></select></label>
+        <label><span>Living / Space</span><select name="living_context"><option value="">—</option><option value="dorm_shared">Dorm / Shared flat</option><option value="home_family">Family home</option><option value="office_lab">Office / Lab</option><option value="solo">Solo room</option></select></label>
         <label><span data-i18n="study.lang"></span><select name="language"><option value="en">English</option><option value="bn">বাংলা</option></select></label>
         <label style="grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;color:var(--ink)">
           <input type="checkbox" name="consent" value="1" style="width:auto" required> <span data-i18n="study.consent"></span></label>
@@ -123,8 +151,8 @@
     <div class="card">
       <h3 style="margin-top:0" data-i18n="study.results"></h3>
       <div class="tablewrap"><table class="results" id="resultsTable"><thead><tr>
-        <th data-i18n="study.tier"></th><th>n</th><th data-i18n="study.acc"></th><th data-i18n="study.lat"></th>
-        <th>SUS</th><th data-i18n="study.trust"></th><th data-i18n="study.under"></th><th data-i18n="study.load"></th>
+        <th data-i18n="study.tier"></th><th>n</th><th data-i18n="study.acc"></th><th>S3 False-Alarm</th><th>S6 Fault</th><th data-i18n="study.lat"></th>
+        <th>SUS (M±SD)</th><th data-i18n="study.trust"></th><th data-i18n="study.under"></th><th data-i18n="study.load"></th>
         <th data-i18n="study.priv"></th><th>SEQ</th><th data-i18n="study.time"></th><th data-i18n="study.fb"></th><th data-i18n="study.why"></th>
       </tr></thead><tbody></tbody></table></div>
       <div class="controls" style="margin-top:10px">
@@ -138,7 +166,7 @@
   </div>
   <h2 data-i18n="study.participants"></h2>
   <div class="card tablewrap"><table id="participants"><thead><tr>
-    <th data-i18n="study.code"></th><th data-i18n="study.group"></th><th data-i18n="study.order"></th><th data-i18n="study.progress"></th><th data-i18n="study.lang"></th><th></th>
+    <th data-i18n="study.code"></th><th data-i18n="study.group"></th><th>Profile</th><th data-i18n="study.order"></th><th data-i18n="study.progress"></th><th data-i18n="study.lang"></th><th>Interview</th><th></th>
   </tr></thead><tbody></tbody></table></div>
 </section>
 
@@ -257,6 +285,46 @@
     <p class="muted" id="qIntro" style="margin-top:0"></p>
     <div id="qItems"></div>
     <div class="controls" style="margin-top:14px;justify-content:flex-end"><span class="err" id="qErr"></span><button type="button" class="btn ghost" id="qCancel">Cancel</button><button class="btn" id="qSubmit"></button></div>
+  </form>
+</div>
+
+{{-- onboarding 1-min guide modal --}}
+<div class="modal" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h2 id="guideTitle" style="margin:0;text-transform:none;letter-spacing:0;font-size:18px;color:var(--ink)"></h2>
+      <button type="button" class="btn ghost" id="guideCloseBtn" style="padding:5px 10px">✕</button>
+    </div>
+    <div id="guideBody" style="margin-top:12px"></div>
+    <div class="controls" style="margin-top:14px;justify-content:flex-end">
+      <button type="button" class="btn" id="guideDoneBtn">Got it</button>
+    </div>
+  </div>
+</div>
+
+{{-- participant informed consent modal --}}
+<div class="modal" id="consentModal" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+  <div class="card">
+    <h2 id="consentTitle" style="margin-top:0;text-transform:none;letter-spacing:0;font-size:18px;color:var(--ink)"></h2>
+    <div id="consentBody" style="font-size:13.5px;line-height:1.55"></div>
+    <div class="controls" style="margin-top:16px;justify-content:flex-end">
+      <button type="button" class="btn ghost" id="consentDeclineBtn">Cancel</button>
+      <button type="button" class="btn" id="consentAcceptBtn">I Understand &amp; Agree — Begin</button>
+    </div>
+  </div>
+</div>
+
+{{-- post-study qualitative interview modal --}}
+<div class="modal" id="qualModal" role="dialog" aria-modal="true" aria-labelledby="qualTitle">
+  <form class="card" id="qualForm">
+    <h2 id="qualTitle" style="margin-top:0;text-transform:none;letter-spacing:0;font-size:18px;color:var(--ink)"></h2>
+    <p class="muted" id="qualIntro" style="margin-top:0"></p>
+    <div id="qualFields" class="stack"></div>
+    <div class="controls" style="margin-top:14px;justify-content:flex-end">
+      <span class="err" id="qualErr"></span>
+      <button type="button" class="btn ghost" id="qualSkipBtn">Skip</button>
+      <button type="submit" class="btn" id="qualSubmitBtn">Save &amp; Finish Study</button>
+    </div>
   </form>
 </div>
 

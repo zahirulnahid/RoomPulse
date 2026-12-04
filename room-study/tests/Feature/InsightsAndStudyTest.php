@@ -246,7 +246,10 @@ class InsightsAndStudyTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user);
 
-        $p = $this->postJson('/study/participants', ['consent' => true, 'language' => 'bn'])->assertCreated()->json();
+        $p = $this->postJson('/study/participants', [
+            'consent' => true, 'language' => 'bn', 'age_group' => '18-24', 'tech_level' => 'novice', 'living_context' => 'dorm_shared',
+        ])->assertCreated()->json();
+        $this->assertSame('novice', $p['tech_level']);
         $scenarios = $this->getJson('/data/study/scenarios')->assertOk()->json('scenarios');
         $this->assertCount(6, $scenarios);
 
@@ -268,12 +271,34 @@ class InsightsAndStudyTest extends TestCase
             'latency_ms' => 4200,
         ])->assertOk()->assertJson(['ok' => true, 'is_correct' => true]);
 
+        $this->postJson('/study/decisions', [
+            'participant_code' => $p['code'],
+            'tier' => 4,
+            'scenario_id' => 'pir_stuck_fault',
+            'selected_action' => 'hazard_check',
+            'expected_action' => 'sensor_fault',
+            'confidence' => 4,
+            'latency_ms' => 5100,
+        ])->assertOk()->assertJson(['ok' => true, 'is_correct' => false]);
+
         $this->postJson('/study/questionnaire', ['participant_code' => $p['code'], 'tier' => 4, 'instrument' => 'workload', 'answers' => [2, 2, 3, 1]])
             ->assertOk()->assertJson(['score' => 2]);
         $this->postJson('/study/questionnaire', ['participant_code' => $p['code'], 'tier' => 4, 'instrument' => 'privacy', 'answers' => [7, 6, 5]])
             ->assertOk()->assertJson(['score' => 6]);
         $this->postJson('/study/questionnaire', ['participant_code' => $p['code'], 'tier' => 4, 'instrument' => 'seq', 'answers' => [6]])
             ->assertOk()->assertJson(['score' => 6]);
+
+        // Feedback Undo (slip recovery) and qualitative interview submission
+        $fbRes = $this->postJson('/study/feedback', [
+            'device_id' => 'sim-focus_normal', 'insight_code' => 'focus_mode', 'verdict' => 'normal', 'tier' => 4, 'participant_code' => $p['code'],
+        ])->assertOk()->json();
+        $this->deleteJson('/study/feedback/'.$fbRes['id'])->assertOk();
+
+        $this->postJson('/study/participants/'.$p['code'].'/qualitative', [
+            'preferred_tier' => 4,
+            'preferred_reason' => 'Why evidence helped distinguish spray from gas.',
+            'privacy_concern' => 'None without cameras.',
+        ])->assertOk();
 
         // Fallback participant_id event logging resolves participant_code
         $this->postJson('/study/events', ['events' => [
@@ -282,7 +307,10 @@ class InsightsAndStudyTest extends TestCase
 
         $study = $this->getJson('/data/study')->assertOk();
         $tier4 = collect($study->json('by_tier'))->firstWhere('tier', 4);
-        $this->assertEquals(100.0, $tier4['decisions']['accuracy_pct']);
+        $this->assertEquals(50.0, $tier4['decisions']['accuracy_pct']);
+        $this->assertEquals(100.0, $tier4['decisions']['false_alarm_accuracy_pct']);
+        $this->assertEquals(0.0, $tier4['decisions']['fault_accuracy_pct']);
+        $this->assertSame(1, $tier4['decisions']['over_reliance']);
         $this->assertEquals(6.0, $tier4['privacy']['mean']);
         $this->assertSame(1, $tier4['explain_opens']);
 

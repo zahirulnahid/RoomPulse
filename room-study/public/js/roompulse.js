@@ -19,7 +19,12 @@
       loading: 'Loading…', refresh: 'Refresh', logout: 'Log out',
       'nav.overview': 'Overview', 'nav.insights': 'Insights', 'nav.signals': 'Signals & Logs',
       'nav.study': 'HCI Study', 'nav.data': 'Data & Devices', 'nav.paper': 'Paper Studio',
+      'nav.back': '← Back',
       'src.live': 'Live Room', 'src.scenarios': 'Study Scenarios',
+      'mode.expert': 'Mode: Expert', 'mode.simple': 'Mode: Simple',
+      'help.btn': '? Guide', 'help.banner_title': 'New to RoomPulse?',
+      'help.banner_sub': 'Take a 1-minute tour to understand privacy, readiness badges, and false-alarm controls.',
+      'help.open': 'Open 1-min Guide',
       'privacy.detailed': 'Privacy: Detailed', 'privacy.summary': 'Privacy: Summary Only',
       'tier.1': 'Raw Data', 'tier.2': 'Summary', 'tier.3': 'Advice', 'tier.4': 'Explainable',
       'signals.title': 'Signals', 'chart.gas': 'Gas & air quality',
@@ -45,8 +50,11 @@
       'ins.noise': 'Noise', 'ins.comfort': 'Comfort Index', 'ins.readiness': 'Room Readiness',
       'ins.why': 'Why? (Evidence & Baseline)', 'ins.helpful': 'Was this helpful?',
       'ins.accurate': 'Accurate', 'ins.wrong': 'Wrong', 'ins.normal': 'Normal here',
+      'ins.undo': '↺ Undo',
       'ins.adapted': 'Adapted from your "Normal here" feedback',
       'ins.privacy_hidden': 'Exact device/headcount hidden (Privacy Mode)',
+      'guide.happening': 'What is happening', 'guide.action': 'What to do', 'guide.precaution': 'Precaution',
+      'guide.sensor_help': 'What these sensor numbers mean & precautions',
       'dec.title': 'Your Decision for This Room',
       'dec.conf': 'How confident are you in this decision?',
       'dec.submit': 'Submit Decision & Next',
@@ -57,7 +65,12 @@
       loading: 'লোড হচ্ছে…', refresh: 'রিফ্রেশ', logout: 'লগ আউট',
       'nav.overview': 'সারসংক্ষেপ', 'nav.insights': 'ইনসাইটস', 'nav.signals': 'সিগন্যাল ও লগ',
       'nav.study': 'গবেষণা', 'nav.data': 'ডাটা ও ডিভাইস', 'nav.paper': 'পেপার স্টুডিও',
+      'nav.back': '← পেছনে যান',
       'src.live': 'লাইভ রুম', 'src.scenarios': 'স্টাডি সিনারিও',
+      'mode.expert': 'মোড: এক্সপার্ট', 'mode.simple': 'মোড: সহজ (Simple)',
+      'help.btn': '? গাইড', 'help.banner_title': 'RoomPulse-এ নতুন?',
+      'help.banner_sub': 'প্রাইভেসি, রুমের উপযোগিতা ও ভুল অ্যালার্ট নিয়ন্ত্রণ বুঝতে ১ মিনিটের গাইড দেখুন।',
+      'help.open': '১ মিনিটের গাইড দেখুন',
       'privacy.detailed': 'প্রাইভেসি: বিস্তারিত', 'privacy.summary': 'প্রাইভেসি: শুধু সারসংক্ষেপ',
       'tier.1': 'র ডাটা', 'tier.2': 'সারাংশ', 'tier.3': 'পরামর্শ', 'tier.4': 'ব্যাখ্যাসহ',
       'signals.title': 'সিগন্যাল', 'chart.gas': 'গ্যাস ও বায়ুর মান',
@@ -83,8 +96,11 @@
       'ins.noise': 'শব্দ', 'ins.comfort': 'স্বস্তি সূচক', 'ins.readiness': 'প্রবেশের উপযোগিতা',
       'ins.why': 'কেন? (প্রমাণ ও বেসলাইন)', 'ins.helpful': 'এই পরামর্শ কি সহায়ক ছিল?',
       'ins.accurate': 'সঠিক', 'ins.wrong': 'ভুল', 'ins.normal': 'এখানে স্বাভাবিক',
+      'ins.undo': '↺ পূর্বাবস্থায় ফিরুন',
       'ins.adapted': 'আপনার "স্বাভাবিক" মতামত অনুযায়ী সমন্বিত',
       'ins.privacy_hidden': 'সঠিক সংখ্যা গোপন রাখা হয়েছে (প্রাইভেসি মোড)',
+      'guide.happening': 'এখন কী হচ্ছে', 'guide.action': 'কী করবেন', 'guide.precaution': 'সতর্কতা (Precaution)',
+      'guide.sensor_help': 'কোন সেন্সরের মান কী বোঝায় ও সতর্কতা',
       'dec.title': 'এই রুমের জন্য আপনার সিদ্ধান্ত কী?',
       'dec.conf': 'এই সিদ্ধান্তে আপনি কতটা নিশ্চিত?',
       'dec.submit': 'সিদ্ধান্ত জমা দিন ও পরেরটি দেখুন',
@@ -134,6 +150,35 @@
       unexpected_activity: ['খালি সময়ে অস্বাভাবিক নড়াচড়া শনাক্ত হয়েছে', 'এই সময়ের স্বাভাবিক রুটিনের বাইরে নড়াচড়া বা শব্দ পাওয়া গেছে।'],
       routine_change: ['স্বাভাবিক রুটিনের চেয়ে ভিন্ন প্যাটার্ন', 'গত ৭ দিনের এই সময়ের তুলনায় কাজ বা পরিবেশের ধরন কিছুটা আলাদা।'],
       all_good: ['রুমের পরিবেশ আরামদায়ক ও উপযোগী', 'বায়ুর মান, শব্দ ও নিরাপত্তা সিগন্যাল স্বাভাবিক সীমার মধ্যে আছে।'],
+    }
+  };
+
+  const REC_PRECAUTION = {
+    en: {
+      check_sensor: ['Check power/Wi-Fi cable, loose jumper pins, or PIR delay pot.', 'Do NOT assume the room is safe or empty while the sensor is offline or latched.'],
+      gas_check: ['Inspect stove, gas line, or smoke source and open windows/doors.', 'Do NOT toggle electric switches or light flames if gas smell is present; evacuate if levels stay high.'],
+      aerosol_spike: ['Wait 5–10 minutes or open a window briefly; click "Normal here" if you sprayed air freshener/coil.', 'Usually non-hazardous, but verify visually if smoke or burning smell persists.'],
+      ventilate: ['Open a window/door or turn on exhaust/ventilation for 10–15 minutes.', 'Closed rooms with rising VOC/CO₂ cause fatigue, drowsiness, and discomfort over time.'],
+      reduce_noise: ['Lower speaker volume or move calls/meetings to avoid disturbance.', 'Sustained loud noise reduces concentration and comfort for nearby occupants.'],
+      energy_save: ['Turn off AC, fans, or lights that may still be running in the empty room.', 'Confirm nobody is resting quietly with phone Wi-Fi off before cutting power remotely.'],
+      crowded: ['Increase airflow or split into a larger space if occupancy stays high.', 'Crowded spaces trap heat and stale air quickly, lowering air quality.'],
+      focus_mode: ['Keep non-urgent alerts muted during focused work/study.', 'Crack a window or take a short air break every 1–2 hours in closed rooms.'],
+      unexpected_activity: ['Check whether someone entered unexpectedly or if a pet/door triggered movement.', 'Verify locks/access if the space should be empty at this hour.'],
+      routine_change: ['Check room status or click "Normal here" if this change is planned (e.g., holiday or guest).', 'Helps separate intentional schedule shifts from genuine issues.'],
+      all_good: ['No urgent action needed — safe and ready to enter or stay.', 'Keep normal ventilation habits; the system continues monitoring silently without cameras/audio.'],
+    },
+    bn: {
+      check_sensor: ['পাওয়ার/Wi-Fi কেবল, লুজ তার বা PIR পট চেক করুন।', 'সেন্সর অফলাইন বা আটকে থাকা অবস্থায় রুমকে খালি বা নিরাপদ ধরে নেবেন না।'],
+      gas_check: ['চুলা, গ্যাস লাইন বা ধোঁয়ার উৎস দেখুন এবং জানালা-দরজা খুলুন।', 'গ্যাসের গন্ধ পেলে সুইচ অন/অফ বা আগুন জ্বালাবেন না; মাত্রা না কমলে বাইরে চলে যান।'],
+      aerosol_spike: ['৫–১০ মিনিট অপেক্ষা করুন বা হালকা বাতাস চলাচল দিন; স্প্রে/কয়েল হলে "এখানে স্বাভাবিক" চাপুন।', 'গন্ধ বা ধোঁয়া দীর্ঘস্থায়ী হলে তবেই সরাসরি পরীক্ষা করুন।'],
+      ventilate: ['১০–১৫ মিনিটের জন্য জানালা খুলুন বা এক্সহস্ট/ভেন্টিলেশন চালান।', 'বদ্ধ ঘরে দূষণ জমলে মাথাব্যথা, ঝিমুনি ও মনোযোগ কমে যেতে পারে।'],
+      reduce_noise: ['স্পিকার/কথার শব্দ কমান বা মিটিং আলাদা স্থানে নিন।', 'দীর্ঘক্ষণ অতিরিক্ত শব্দ আশপাশের মানুষের মনোযোগ নষ্ট করে।'],
+      energy_save: ['রুম খালি থাকায় অপ্রয়োজনীয় এসি, ফ্যান বা লাইট বন্ধ করুন।', 'দূর থেকে বিদ্যুৎ বন্ধ করার আগে নিশ্চিত হোন কেউ নীরবে বিশ্রাম নিচ্ছেন কি না।'],
+      crowded: ['জানালা খুলে বা এসি ফ্রেশ-এয়ার মোডে দিয়ে বাতাস চলাচল বাড়ান।', 'বেশি মানুষ থাকলে বদ্ধ ঘরে দ্রুত অক্সিজেন কমে বাতাস ভারী হয়ে যায়।'],
+      focus_mode: ['মনোযোগী কাজের জন্য অপ্রয়োজনীয় অ্যালার্ট নীরব রাখুন।', 'দীর্ঘক্ষণ দরজা বন্ধ থাকলে ১–২ ঘণ্টা পরপর সামান্য বাতাস চলাচল রাখুন।'],
+      unexpected_activity: ['কেউ রুমে ঢুকেছে নাকি দরজা/বাতাসে নড়াচড়া হয়েছে তা যাচাই করুন।', 'অফ-আওয়ারে রুম খালি থাকার কথা থাকলে নিরাপত্তা নিশ্চিত করুন।'],
+      routine_change: ['পরিকল্পিত পরিবর্তন (যেমন মেহমান/ছুটি) হলে "এখানে স্বাভাবিক" চাপুন।', 'এতে সিস্টেম আপনার নতুন রুটিন শিখে মিথ্যা সতর্কতা কমাবে।'],
+      all_good: ['কোনো জরুরি পদক্ষেপ লাগবে না — রুম প্রবেশ ও থাকার জন্য উপযোগী।', 'স্বাভাবিক ভেন্টিলেশন বজায় রাখুন; ক্যামেরা/অডিও ছাড়াই মনিটরিং চলছে।'],
     }
   };
 
@@ -242,10 +287,11 @@
     },
   ];
 
-  let lang = 'en', minutes = 360, device = '', summary = null, lastReadings = [], ingestRows = [],
+  let lang = 'en', minutes = 360, device = '', summary = null, insightsById = {}, lastReadings = [], ingestRows = [],
     logTab = 'ingest', tier = 4, chartSeq = 0, hidden = loadHidden(), showHidden = false,
-    activeView = 'overview', studySession = null, tierOpenedAt = Date.now(),
-    insightSource = 'live', privacyMode = false, studyScenarios = [], scenarioIdx = 0,
+    activeView = 'overview', viewHistory = [], studySession = null, tierOpenedAt = Date.now(),
+    insightSource = 'live', privacyMode = false, uiMode = localStorage.getItem('rp_ui_mode') || 'expert',
+    studyScenarios = [], activeStudyScenarios = [], scenarioIdx = 0, consentedParticipants = new Set(),
     scenarioOpenedAt = Date.now(), completedScenarios = new Set(), selectedDecision = null;
 
   const tWord = w => STATE_COPY[lang]?.[w] || w;
@@ -261,6 +307,45 @@
     $('#langBtn').textContent = lang === 'en' ? 'বাংলা' : 'English';
     $('#privacyBtn').textContent = tUi(privacyMode ? 'privacy.summary' : 'privacy.detailed');
     $('#privacyBtn').setAttribute('aria-pressed', privacyMode ? 'true' : 'false');
+    if ($('#modeBtn')) {
+      $('#modeBtn').textContent = tUi(uiMode === 'simple' ? 'mode.simple' : 'mode.expert');
+      $('#modeBtn').setAttribute('aria-pressed', uiMode === 'simple' ? 'true' : 'false');
+    }
+  }
+
+  function applyUiMode() {
+    const isSimple = uiMode === 'simple' && !studySession;
+    document.body.classList.toggle('simple-mode', isSimple);
+    if (isSimple) {
+      tier = 4;
+      insightSource = 'live';
+      syncSourceButtons();
+      if (!['overview', 'insights'].includes(activeView)) {
+        setView('overview', true, false);
+      }
+    }
+    applyI18n();
+  }
+
+  /** Deterministic Fisher-Yates shuffle seeded per participant+tier to prevent order/practice memory bias. */
+  function seededShuffle(items, seedStr) {
+    let h = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const rand = () => {
+      h += 0x6D2B79F5;
+      let t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const arr = [...items];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
   }
 
   async function call(method, path, body) {
@@ -295,18 +380,41 @@
     }).catch(() => {});
   };
 
-  // ---------- Hash-linked tabs ----------
+  // ---------- Hash-linked tabs + Back navigation ----------
   function viewFromHash() {
     const h = location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
     return VIEWS.includes(h) ? h : 'overview';
   }
 
-  function setView(v, updateHash = true) {
+  function updateNavBar() {
+    const prev = viewHistory.length ? viewHistory[viewHistory.length - 1] : null;
+    const backBtn = $('#pageBackBtn');
+    if (backBtn) {
+      backBtn.textContent = prev ? `${tUi('nav.back')} (${tUi('nav.' + prev)})` : `${tUi('nav.back')} (${tUi('nav.overview')})`;
+      backBtn.disabled = !prev && activeView === 'overview';
+    }
+    const crumb = $('#pageCrumb');
+    if (crumb) {
+      crumb.textContent = activeView === 'overview'
+        ? tUi('nav.overview')
+        : `${tUi('nav.overview')} › ${tUi('nav.' + activeView)}`;
+    }
+    $$('.page-jumps button[data-jump]').forEach(b => {
+      b.setAttribute('aria-current', b.dataset.jump === activeView ? 'page' : 'false');
+    });
+  }
+
+  function setView(v, updateHash = true, pushStack = true) {
     if (!VIEWS.includes(v)) v = 'overview';
+    if (pushStack && activeView && activeView !== v) {
+      viewHistory.push(activeView);
+      if (viewHistory.length > 30) viewHistory.shift();
+    }
     activeView = v;
     $$('.app-nav [role=tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.view === v));
     $$('.view').forEach(sec => sec.classList.toggle('active', sec.id === 'view-' + v));
-    if (updateHash && location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+    if (updateHash && location.hash !== '#' + v) history.pushState({ view: v }, '', '#' + v);
+    updateNavBar();
     if (v === 'signals') loadSeries();
     if (v === 'insights') loadInsights();
     if (v === 'study') loadStudy();
@@ -422,16 +530,85 @@
     el.querySelector('.hit').addEventListener('mouseleave', () => { hov.style.display = 'none'; tip.style.display = 'none'; });
   }
 
+  function buildSituationSummary(ins) {
+    if (!ins || !ins.states || !ins.states.occupancy) {
+      return lang === 'bn'
+        ? 'সাম্প্রতিক ১৫ মিনিটের ডেটা নেই — ডিভাইস অনলাইন বা সংযোগ পরীক্ষা করুন।'
+        : 'No readings in the last 15 minutes — check board power or Wi-Fi connection.';
+    }
+    const st = ins.states;
+    const occTxt = privacyMode
+      ? tWord(st.occupancy.state)
+      : `${tWord(st.occupancy.state)}${st.occupancy.people_estimate > 0 ? ` (~${st.occupancy.people_estimate})` : ''}`;
+    const pirFault = (ins.quality?.issues || []).some(i => i.code === 'sensor_fault' && i.params?.sensor === 'PIR Motion');
+    const faultNote = pirFault ? (lang === 'bn' ? ' · PIR সেন্সর ত্রুটি (আলাদা রাখা হয়েছে)' : ' · PIR fault excluded') : '';
+    if (lang === 'bn') {
+      return `অবস্থা: ${occTxt} · বাতাস ${tWord(st.air.level)} · শব্দ ${tWord(st.noise.level)} · স্বস্তি ${st.comfort.score}/100${faultNote}`;
+    }
+    return `Room is ${occTxt} · Air is ${tWord(st.air.level)} · Sound is ${tWord(st.noise.level)} · Comfort ${st.comfort.score}/100${faultNote}`;
+  }
+
+  function recGuide(code) {
+    const [title, body] = REC_COPY[lang]?.[code] || REC_COPY.en[code] || [code, ''];
+    const [action, precaution] = REC_PRECAUTION[lang]?.[code] || REC_PRECAUTION.en[code] || ['', ''];
+    return { title, body, action, precaution };
+  }
+
   function renderKpis() {
     const cur = summary?.devices?.find(d => d.device_id === device);
     const l = cur?.latest, sc = cur?.scan;
+    const ins = insightsById[device];
+    const sigSum = $('#signalsSummary');
+    if (sigSum) {
+      if (!cur) {
+        sigSum.innerHTML = '';
+      } else {
+        const topRec = ins?.recommendations?.[0];
+        const g = topRec ? recGuide(topRec.code) : recGuide(cur.online ? 'all_good' : 'check_sensor');
+        const rStatus = ins?.readiness?.status || (cur.online ? 'ready' : 'offline');
+        const sev = topRec?.severity || (cur.online ? 'ok' : 'warning');
+        const guideHtml = lang === 'bn'
+          ? `<ul>
+              <li><b>MQ-2 (গ্যাস/ধোঁয়া):</b> বেসলাইনের কাছাকাছি থাকলে নিরাপদ। হঠাৎ ৫০–১০০+ বাড়লে ও না কমলে গ্যাস/ধোঁয়ার সতর্কতা।</li>
+              <li><b>MQ-135 (বায়ুর মান):</b> ঘরের বদ্ধতা/VOC/ধুলো বোঝায়। ১.৩৫× বা তার বেশি হলে জানালা খুলুন; স্প্রে করলে সাময়িক স্পাইক দিয়ে নামে।</li>
+              <li><b>Sound (KY-038):</b> অডিও রেকর্ড করে না, শুধু শব্দের সর্বোচ্চ তীব্রতা মাপে।</li>
+              <li><b>PIR Motion ও SW-420:</b> নড়াচড়া ও কম্পন মাপে। একটানা 60s ও 0 ইভেন্ট দেখালে তার/পট চেক করুন।</li>
+              <li><b>Wi-Fi:</b> রুমের রাউটারে থাকা ডিভাইস হ্যাশ করে মানুষের উপস্থিতি অনুমান করে (অ্যাপ ছাড়াই)।</li>
+            </ul>`
+          : `<ul>
+              <li><b>MQ-2 (Gas/Smoke):</b> Safe near boot/clean baseline. Persistent rise (+120 / &gt;1.5×) means check stove/smoke immediately.</li>
+              <li><b>MQ-135 (Air/VOC):</b> Measures stuffiness/fumes. &ge;1.35× baseline means ventilate; short peak that drops is likely air freshener/spray.</li>
+              <li><b>Sound (KY-038):</b> Measures peak loudness only (no audio recorded).</li>
+              <li><b>PIR Motion &amp; SW-420:</b> Detects movement &amp; surface vibration. Continuous 60s with 0 events signals a stuck PIR sensor.</li>
+              <li><b>Wi-Fi Occupancy:</b> Salted ARP scan estimates occupants without installing any phone app.</li>
+            </ul>`;
+        sigSum.innerHTML = `<div class="card rec ${esc(sev)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="rec-title">${esc(g.title)}</div>
+            <span class="readiness-pill readiness-${esc(rStatus)}">${esc(tUi('ins.readiness'))}: ${esc(tWord(rStatus))}</span>
+          </div>
+          <div class="rec-body"><b>${esc(tUi('guide.happening'))}:</b> ${esc(buildSituationSummary(ins))}</div>
+          ${g.action ? `<div class="rec-body"><b>${esc(tUi('guide.action'))}:</b> ${esc(g.action)}</div>` : ''}
+          ${g.precaution ? `<div class="precaution-box ${esc(sev)}"><b>${esc(tUi('guide.precaution'))}:</b> ${esc(g.precaution)}</div>` : ''}
+          <details class="why"><summary>${esc(tUi('guide.sensor_help'))}</summary>${guideHtml}</details>
+        </div>`;
+      }
+    }
+
     if (!cur || !l) { $('#kpis').innerHTML = ''; return; }
+    const st = ins?.states;
+    const pirFault = (ins?.quality?.issues || []).some(i => i.code === 'sensor_fault' && i.params?.sensor === 'PIR Motion');
+    const mq2Status = st?.air?.gas_alert ? 'GAS ALERT' : (st?.air?.aerosol_like ? 'Brief spike' : 'Safe');
+    const airStatus = st?.air ? tWord(st.air.level) : '—';
+    const noiseStatus = st?.noise ? tWord(st.noise.level) : '—';
+    const motStatus = pirFault ? 'PIR stuck fault' : (l.motion_s > 0 ? 'Active' : 'Still');
+    const wifiStatus = privacyMode ? (st?.occupancy ? tWord(st.occupancy.state) : 'Hidden') : (st?.occupancy ? `${tWord(st.occupancy.state)} (~${st.occupancy.people_estimate})` : `RSSI ${cur.last_rssi ?? '—'} dBm`);
     $('#kpis').innerHTML = `
-      <div class="card kpi"><div class="k">MQ-2 Gas</div><div class="v">${l.mq2_avg}</div><div class="m">Peak ${l.mq2_max ?? '—'} · Base ${cur.mq2_base ?? '—'}</div></div>
-      <div class="card kpi"><div class="k">MQ-135 Air</div><div class="v">${l.mq135_avg}</div><div class="m">Peak ${l.mq135_max ?? '—'} · Base ${cur.mq135_base ?? '—'}</div></div>
-      <div class="card kpi"><div class="k">Sound Peak</div><div class="v">${l.sound_max ?? '—'}</div><div class="m">Avg ${l.sound_avg ?? '—'}</div></div>
-      <div class="card kpi"><div class="k">Motion / Vib</div><div class="v">${l.motion_s ?? 0}s</div><div class="m">${l.motion_events ?? 0} motion · ${l.vib_events ?? 0} vib</div></div>
-      <div class="card kpi"><div class="k">WiFi Occupancy</div><div class="v">${privacyMode ? '—' : (sc ? sc.people_devices : (l.wifi_devices ?? '—'))}</div><div class="m">RSSI ${cur.last_rssi ?? '—'} dBm</div></div>`;
+      <div class="card kpi"><div class="k">MQ-2 Gas</div><div class="v">${l.mq2_avg}</div><div class="m">${esc(mq2Status)} · Peak ${l.mq2_max ?? '—'} · Base ${cur.mq2_base ?? '—'}</div></div>
+      <div class="card kpi"><div class="k">MQ-135 Air</div><div class="v">${l.mq135_avg}</div><div class="m">${esc(airStatus)} · Peak ${l.mq135_max ?? '—'} · Base ${cur.mq135_base ?? '—'}</div></div>
+      <div class="card kpi"><div class="k">Sound Peak</div><div class="v">${l.sound_max ?? '—'}</div><div class="m">${esc(noiseStatus)} · Avg ${l.sound_avg ?? '—'}</div></div>
+      <div class="card kpi"><div class="k">Motion / Vib</div><div class="v">${l.motion_s ?? 0}s</div><div class="m">${esc(motStatus)} · ${l.motion_events ?? 0} ev · ${l.vib_events ?? 0} vib</div></div>
+      <div class="card kpi"><div class="k">WiFi Occupancy</div><div class="v">${privacyMode ? '—' : (sc ? sc.people_devices : (l.wifi_devices ?? '—'))}</div><div class="m">${esc(wifiStatus)} · RSSI ${cur.last_rssi ?? '—'} dBm</div></div>`;
   }
 
   function renderLogs() {
@@ -552,7 +729,8 @@
 
   function renderDecisionCard(sc) {
     const done = completedScenarios.has(sc.id);
-    const isLast = scenarioIdx >= studyScenarios.length - 1;
+      const list = studySession ? activeStudyScenarios : studyScenarios;
+      const isLast = scenarioIdx >= list.length - 1;
     const opts = DECISION_OPTIONS.map(o => `
       <button type="button" class="decision-opt" data-act="${o.id}" aria-pressed="${selectedDecision === o.id}">
         <span>${esc(lang === 'bn' ? o.bn : o.en)}</span>
@@ -587,17 +765,17 @@
       const scPrompt = lang === 'bn' ? activeScenario.prompt_bn : activeScenario.prompt_en;
       const navBtns = studySession ? '' : `<div class="controls">
         <button class="btn ghost" id="scPrev" type="button" ${scenarioIdx === 0 ? 'disabled' : ''}>← Prev</button>
-        <button class="btn ghost" id="scNext" type="button" ${scenarioIdx >= studyScenarios.length - 1 ? 'disabled' : ''}>Next →</button>
+        <button class="btn ghost" id="scNext" type="button" ${scenarioIdx >= list.length - 1 ? 'disabled' : ''}>Next →</button>
       </div>`;
       $('#scenarioNav').innerHTML = `<div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="pill ok">${scenarioIdx + 1} / ${studyScenarios.length}</span>
+        <span class="pill ok">${scenarioIdx + 1} / ${list.length}</span>
           <b>${esc(scTitle)}</b>
         </div>
         <div class="muted" style="font-size:13px;margin-top:3px">${esc(scPrompt)}</div>
       </div>${navBtns}`;
       $('#scPrev')?.addEventListener('click', () => { scenarioIdx = Math.max(0, scenarioIdx - 1); selectedDecision = null; loadInsights(); });
-      $('#scNext')?.addEventListener('click', () => { scenarioIdx = Math.min(studyScenarios.length - 1, scenarioIdx + 1); selectedDecision = null; loadInsights(); });
+      $('#scNext')?.addEventListener('click', () => { scenarioIdx = Math.min(list.length - 1, scenarioIdx + 1); selectedDecision = null; loadInsights(); });
     } else {
       $('#scenarioNav').hidden = true;
     }
@@ -635,11 +813,18 @@
       }
 
       if (tier >= 3) {
+        if (tier >= 4) {
+          html += `<div class="card room-guide" style="margin-top:12px"><b>${esc(tUi('guide.happening'))}:</b> ${esc(buildSituationSummary(res))}</div>`;
+        }
         const recs = res.recommendations || [];
         html += '<div class="recs">' + recs.map(r => {
-          const [t, b] = (REC_COPY[lang]?.[r.code] || REC_COPY.en[r.code] || [r.code, '']);
+          const g = recGuide(r.code);
           const conf = tier >= 4 && r.confidence != null ? `<span class="conf"><span class="meter"><i style="width:${Math.round(r.confidence * 100)}%"></i></span>${Math.round(r.confidence * 100)}%</span>` : '';
           const adaptedBadge = tier >= 4 && r.hitl_adapted ? `<span class="pill ok">${esc(tUi('ins.adapted'))}</span>` : '';
+          const actionLine = g.action ? `<div class="rec-body"><b>${esc(tUi('guide.action'))}:</b> ${esc(g.action)}</div>` : '';
+          const precautionBox = tier >= 4 && g.precaution
+            ? `<div class="precaution-box ${esc(r.severity || 'info')}"><b>${esc(tUi('guide.precaution'))}:</b> ${esc(g.precaution)}</div>`
+            : '';
           const why = tier >= 4 && r.evidence?.length ? `<details class="why" data-code="${esc(r.code)}"><summary>${esc(tUi('ins.why'))}</summary>${renderEvidence(r.evidence)}</details>` : '';
           const fbRow = activeScenario ? '' : `<div class="fb"><span>${esc(tUi('ins.helpful'))}</span>
               <button data-v="correct" data-c="${esc(r.code)}" data-sev="${esc(r.severity || 'info')}" data-conf="${r.confidence ?? ''}">${esc(tUi('ins.accurate'))}</button>
@@ -647,9 +832,9 @@
               <button data-v="normal" data-c="${esc(r.code)}" data-sev="${esc(r.severity || 'info')}" data-conf="${r.confidence ?? ''}">${esc(tUi('ins.normal'))}</button>
             </div>`;
           return `<div class="card rec ${esc(r.severity || 'info')}">
-            <div class="rec-title">${esc(t)} ${conf} ${adaptedBadge}</div>
-            <div class="rec-body">${esc(b)}</div>
-            ${why}${fbRow}
+            <div class="rec-title">${esc(g.title)} ${conf} ${adaptedBadge}</div>
+            <div class="rec-body">${esc(g.body)}</div>
+            ${actionLine}${precautionBox}${why}${fbRow}
           </div>`;
         }).join('') + '</div>';
       }
@@ -665,9 +850,10 @@
       if (d.open) logEvent('explain_open', { target: d.dataset.code || null });
     }));
 
-    $$('#insBody .fb button').forEach(btn => btn.onclick = async () => {
-      btn.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
-      await call('POST', 'study/feedback', {
+    $$('#insBody .fb button[data-v]').forEach(btn => btn.onclick = async () => {
+      const row = btn.parentElement;
+      row.querySelectorAll('button[data-v]').forEach(b => b.setAttribute('aria-pressed', b === btn));
+      const saved = await call('POST', 'study/feedback', {
         participant_code: studySession?.code || null,
         device_id: res.device_id || device,
         tier,
@@ -677,9 +863,28 @@
         confidence: btn.dataset.conf !== '' ? Number(btn.dataset.conf) : null,
         verdict: btn.dataset.v,
         snapshot: { states: res.states, recommendations: res.recommendations },
-      }).catch(() => {});
+      }).catch(() => null);
+      if (saved && saved.id) {
+        row.querySelector('.undo-btn')?.remove();
+        const uBtn = document.createElement('button');
+        uBtn.type = 'button';
+        uBtn.className = 'undo-btn';
+        uBtn.textContent = tUi('ins.undo');
+        uBtn.onclick = async () => {
+          await call('DELETE', `study/feedback/${saved.id}`).catch(() => {});
+          logEvent('feedback_undo', { target: btn.dataset.c });
+          row.querySelectorAll('button[data-v]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          uBtn.remove();
+          if (btn.dataset.v === 'normal' && !activeScenario) {
+            await loadInsights();
+            if (summary) await loadSummary();
+          }
+        };
+        row.appendChild(uBtn);
+      }
       if (btn.dataset.v === 'normal' && !activeScenario) {
         await loadInsights();
+        if (summary) await loadSummary();
       }
     });
 
@@ -711,7 +916,7 @@
         completedScenarios.add(activeScenario.id);
         updateStudyBanner();
         selectedDecision = null;
-        if (scenarioIdx < studyScenarios.length - 1) {
+        if (scenarioIdx < activeStudyScenarios.length - 1) {
           scenarioIdx++;
           loadInsights();
         } else {
@@ -732,9 +937,12 @@
           return;
         }
       }
-      if (!studyScenarios.length) return;
-      if (scenarioIdx >= studyScenarios.length) scenarioIdx = 0;
-      const sc = studyScenarios[scenarioIdx];
+      const list = studySession
+        ? (activeStudyScenarios.length ? activeStudyScenarios : (activeStudyScenarios = seededShuffle(studyScenarios, `${studySession.code}:${tier}`)))
+        : studyScenarios;
+      if (!list.length) return;
+      if (scenarioIdx >= list.length) scenarioIdx = 0;
+      const sc = list[scenarioIdx];
       renderInsightsPayload(sc.insights, sc);
       return;
     }
@@ -742,6 +950,11 @@
     if (!device) { $('#scenarioNav').hidden = true; $('#insBody').innerHTML = '<div class="card muted">Select a device first.</div>'; return; }
     try {
       const res = await get(`insights?device=${encodeURIComponent(device)}`);
+      if (res && res.device_id) {
+        insightsById[res.device_id] = res;
+        renderOverview();
+        renderKpis();
+      }
       renderInsightsPayload(res, null);
     } catch {
       $('#insBody').innerHTML = '<div class="card muted">Insights unavailable for this device.</div>';
@@ -760,29 +973,48 @@
     const visible = allDevs.filter(d => showHidden || !hidden.has(d.device_id));
     $('#rooms').innerHTML = visible.map(d => {
       const l = d.latest, sc = d.scan, isHid = hidden.has(d.device_id);
+      const ins = insightsById[d.device_id];
+      const st = ins?.states;
+      const topRec = ins?.recommendations?.[0];
+      const g = topRec ? recGuide(topRec.code) : recGuide(d.online ? 'all_good' : 'check_sensor');
+      const rStatus = ins?.readiness?.status || (d.online ? 'ready' : 'offline');
+      const pirFault = (ins?.quality?.issues || []).some(i => i.code === 'sensor_fault' && i.params?.sensor === 'PIR Motion');
+
       const stColor = !d.enabled ? 'var(--annot)' : d.online ? 'var(--good)' : 'var(--crit)';
       const stLabel = !d.enabled ? 'Disabled' : d.online ? 'Online' : 'Offline';
-      const airOk = d.online && l && d.mq135_base ? Math.max(0, 100 - Math.max(0, Math.round((l.mq135_avg / Math.max(1, d.mq135_base) - 1) * 100))) : (d.online && l ? 85 : 0);
-      const ringCol = !d.online ? 'var(--annot)' : airOk >= 80 ? 'var(--good)' : airOk >= 55 ? 'var(--warn)' : 'var(--crit)';
-      const wifiText = privacyMode ? (sc && sc.people_devices > 0 ? 'Active' : 'Quiet') : (sc ? sc.people_devices : (l?.wifi_devices ?? '—'));
+      const comfortScore = d.online && st?.comfort ? st.comfort.score : (d.online && l && d.mq135_base ? Math.max(0, 100 - Math.max(0, Math.round((l.mq135_avg / Math.max(1, d.mq135_base) - 1) * 100))) : (d.online && l ? 85 : 0));
+      const ringCol = !d.online ? 'var(--annot)' : comfortScore >= 80 ? 'var(--good)' : comfortScore >= 55 ? 'var(--warn)' : 'var(--crit)';
+      const wifiVal = privacyMode ? (st?.occupancy ? tWord(st.occupancy.state) : (sc && sc.people_devices > 0 ? 'Active' : 'Quiet')) : (sc ? sc.people_devices : (l?.wifi_devices ?? '—'));
+      const mq2Chip = st?.air?.gas_alert ? 'Alert' : 'Safe';
+      const airChip = st?.air ? tWord(st.air.level) : '—';
+      const sndChip = st?.noise ? tWord(st.noise.level) : '—';
+      const motChip = pirFault ? 'PIR Fault (60s)' : (l && l.motion_s > 0 ? `Motion ${l.motion_s}s` : 'Still');
+
       return `<div class="card room" data-id="${esc(d.device_id)}" tabindex="0" style="${isHid ? 'opacity:.6' : ''}">
         <div class="room-head">
           <div>
             <div class="room-title">${esc(d.room || d.name || d.device_id)}${isHid ? ' <span class="pill warn">Hidden</span>' : ''}</div>
             <div class="room-sub"><code>${esc(d.device_id)}</code> · <span style="color:${stColor};font-weight:600">${stLabel}</span> · ${d.last_seen_unix ? ago(now - d.last_seen_unix) : 'never'}</div>
+            <div style="margin-top:6px"><span class="readiness-pill readiness-${esc(rStatus)}">${esc(tWord(rStatus))}</span></div>
           </div>
-          <div class="ring" style="--p:${d.online ? airOk : 0};--ring:${ringCol}"><span>${d.online && l ? airOk : '—'}</span></div>
+          <div class="ring" style="--p:${d.online ? comfortScore : 0};--ring:${ringCol}"><span>${d.online && l ? comfortScore : '—'}</span></div>
         </div>
         ${l ? `<div class="chips">
-          <span class="chip">MQ-2: ${l.mq2_avg}</span>
-          <span class="chip">MQ-135: ${l.mq135_avg}</span>
-          <span class="chip">Sound: ${l.sound_max}</span>
-          <span class="chip">${l.motion_s > 0 ? 'Motion ' + l.motion_s + 's' : 'Still'}</span>
-          <span class="chip">Wi-Fi: ${wifiText}</span>
+          <span class="chip">MQ-2: ${l.mq2_avg} (${esc(mq2Chip)})</span>
+          <span class="chip">MQ-135: ${l.mq135_avg} (${esc(airChip)})</span>
+          <span class="chip">Sound: ${l.sound_max} (${esc(sndChip)})</span>
+          <span class="chip">${esc(motChip)}</span>
+          <span class="chip">Wi-Fi: ${esc(wifiVal)}</span>
         </div>` : '<div class="muted" style="font-size:13px">Waiting for first sensor push…</div>'}
+        <div class="room-guide">
+          <div><b>${esc(tUi('guide.happening'))}:</b> ${esc(d.online ? buildSituationSummary(ins) : g.title)}</div>
+          <div style="margin-top:4px"><b>${esc(tUi('guide.action'))}:</b> ${esc(g.action || g.body)}</div>
+          ${g.precaution ? `<div style="margin-top:4px;color:var(--ink2)"><b>${esc(tUi('guide.precaution'))}:</b> ${esc(g.precaution)}</div>` : ''}
+        </div>
         <div class="room-rec" style="justify-content:space-between;align-items:center">
           <span class="sub">${l ? 'Latest ' + ago(now - l.ts_unix) : 'No data yet'}</span>
           <span class="controls">
+            <button class="btn ghost r-ins" type="button" style="padding:4px 9px;font-size:12px">Insights</button>
             <button class="btn ghost r-sig" type="button" style="padding:4px 9px;font-size:12px">Signals</button>
             <button class="btn ghost r-hide" type="button" style="padding:4px 9px;font-size:12px">${isHid ? 'Unhide' : 'Hide'}</button>
           </span>
@@ -796,6 +1028,7 @@
         if (e.target.closest('button')) return;
         device = id; insightSource = 'live'; syncSourceButtons(); renderSummary(); setView('insights');
       };
+      card.querySelector('.r-ins').onclick = () => { device = id; insightSource = 'live'; syncSourceButtons(); renderSummary(); setView('insights'); };
       card.querySelector('.r-sig').onclick = () => { device = id; renderSummary(); setView('signals'); };
       card.querySelector('.r-hide').onclick = () => {
         hidden.has(id) ? hidden.delete(id) : hidden.add(id);
@@ -844,25 +1077,134 @@
     $('#qModal').classList.add('open');
   }
 
+  function fmtMeanSd(stat, unit = '') {
+    if (!stat) return '—';
+    return `${stat.mean}${unit} <span class="muted">±${stat.sd}</span>`;
+  }
+
+  function openGuideModal() {
+    $('#guideTitle').textContent = lang === 'bn'
+      ? 'RoomPulse ১-মিনিটের ব্যবহার গাইড'
+      : 'RoomPulse 1-Minute Quick Guide';
+    $('#guideDoneBtn').textContent = lang === 'bn' ? 'বুঝেছি' : 'Got it';
+    $('#guideBody').innerHTML = lang === 'bn'
+      ? `<div class="guide-grid">
+          <div class="guide-card"><b>১. কোনো অ্যাপ বা ক্যামেরা ছাড়াই</b><br>রুমে থাকা মানুষের ফোনে কোনো অ্যাপ লাগে না। শুধু ড্যাশবোর্ডে ঢুকে রুমের বায়ু, শব্দ, উপস্থিতি ও নিরাপত্তা দেখা যায়।</div>
+          <div class="guide-card"><b>২. রঙের মানে (Readiness)</b><br><span class="lv-good">সবুজ</span> = থাকার উপযোগী; <span class="lv-warning">হলুদ</span> = জানালা খোলা বা যাচাই প্রয়োজন; <span class="lv-critical">লাল</span> = জরুরি গ্যাস/ধোঁয়া সতর্কতা।</div>
+          <div class="guide-card"><b>৩. ভুল অ্যালার্ট ও Undo</b><br>এয়ার ফ্রেশনার বা মেহমান থাকলে সিস্টেম তা আলাদা করে দেখায়। চাইলে <b>"এখানে স্বাভাবিক"</b> চাপতে পারেন, আর ভুল ক্লিকে <b>↺ Undo</b> চাপুন।</div>
+          <div class="guide-card"><b>৪. Simple বনাম Expert মোড</b><br>সাধারণ ব্যবহারের জন্য <b>Simple Mode</b> আর গবেষণা/চার্টের জন্য <b>Expert Mode</b> বেছে নিন।</div>
+        </div>`
+      : `<div class="guide-grid">
+          <div class="guide-card"><b>1. Zero-App &amp; Camera-Free</b><br>Occupants need no mobile app or wearable. The dashboard summarizes air quality, loudness, occupancy, and hazards privately.</div>
+          <div class="guide-card"><b>2. Reading Readiness Colors</b><br><span class="lv-good">Green</span> = Ready to stay; <span class="lv-warning">Amber</span> = Ventilate or check sensor; <span class="lv-critical">Red</span> = Urgent gas/smoke check.</div>
+          <div class="guide-card"><b>3. False Alarms &amp; Undo</b><br>Transient sprays (air freshener) are separated from gas leaks. Click <b>Normal here</b> to adapt baselines, or <b>↺ Undo</b> if clicked by mistake.</div>
+          <div class="guide-card"><b>4. Simple vs. Expert Mode</b><br>Switch to <b>Simple Mode</b> for everyday home/office use, or <b>Expert Mode</b> for raw logs, study tools, and Paper Studio.</div>
+        </div>`;
+    $('#guideModal').classList.add('open');
+  }
+
+  function openConsentModal(p) {
+    const l = p.language || lang;
+    $('#consentTitle').textContent = l === 'bn'
+      ? `অংশগ্রহণের সম্মতিপত্র (${p.code})`
+      : `Participant Informed Consent (${p.code})`;
+    $('#consentAcceptBtn').textContent = l === 'bn' ? 'আমি সম্মত — শুরু করুন' : 'I Understand & Agree — Begin';
+    $('#consentDeclineBtn').textContent = l === 'bn' ? 'বাতিল' : 'Cancel';
+    $('#consentBody').innerHTML = l === 'bn'
+      ? `<p>আপনি <b>RoomPulse</b>-এর একটি ৪-স্তরের হিউম্যান-কম্পিউটার ইন্টার‍্যাকশন (HCI) গবেষণায় অংশ নিচ্ছেন।</p>
+         <ul>
+           <li>আপনি ৪টি ইন্টারফেস স্তরের প্রতিটিতে ৬টি রুম দৃশ্যকল্প (সিনারিও) দেখে সিদ্ধান্ত নেবেন এবং সংক্ষিপ্ত প্রশ্নমালা পূরণ করবেন (~১০–১৫ মিনিট)।</li>
+           <li>এতে কোনো ক্যামেরা বা অডিও রেকর্ডিং ব্যবহার করা হয় না; আমরা সিস্টেমটি পরীক্ষা করছি, আপনাকে নয়।</li>
+           <li>আপনার অংশগ্রহণ সম্পূর্ণ ঐচ্ছিক—যেকোনো সময় <b>Exit Study Mode</b> চেপে বিরতি নিতে বা বের হয়ে যেতে পারবেন।</li>
+         </ul>`
+      : `<p>You are invited to evaluate <b>RoomPulse</b> across 4 room-monitoring interface tiers.</p>
+         <ul>
+           <li>In each tier, you will review 6 short room scenarios, choose an action, and complete a brief questionnaire (~10–15 minutes total).</li>
+           <li>No cameras or audio recordings are used. Remember: <b>we are testing the interface, not you</b>.</li>
+           <li>Participation is voluntary and pseudonymous (<code>${esc(p.code)}</code>); you may exit anytime using <b>Exit Study Mode</b>.</li>
+         </ul>`;
+    $('#consentModal').classList.add('open');
+    $('#consentDeclineBtn').onclick = () => $('#consentModal').classList.remove('open');
+    $('#consentAcceptBtn').onclick = () => {
+      consentedParticipants.add(p.code);
+      $('#consentModal').classList.remove('open');
+      launchParticipantTier(p);
+    };
+  }
+
+  function openQualitativeModal(p) {
+    const l = p.language || lang;
+    $('#qualErr').textContent = '';
+    $('#qualTitle').textContent = l === 'bn'
+      ? `অধ্যয়ন-পরবর্তী মতামত ও অভিজ্ঞতা (${p.code})`
+      : `Post-Study Interview & Feedback (${p.code})`;
+    $('#qualIntro').textContent = l === 'bn'
+      ? 'সব ৪টি টিয়ার সম্পন্ন হয়েছে! অনুগ্রহ করে নিচের সংক্ষিপ্ত প্রশ্নগুলোর উত্তর দিন।'
+      : 'All 4 interface tiers are complete! Please share brief reflections on your experience.';
+    $('#qualSubmitBtn').textContent = l === 'bn' ? 'সংরক্ষণ করে শেষ করুন' : 'Save & Finish Study';
+    $('#qualSkipBtn').textContent = l === 'bn' ? 'এড়িয়ে যান' : 'Skip';
+    $('#qualFields').innerHTML = l === 'bn'
+      ? `<label class="qual-field"><span>কোন ইন্টারফেস টিয়ারটি আপনার কাছে সবচেয়ে সহায়ক মনে হয়েছে?</span>
+          <select name="preferred_tier"><option value="4">Tier 4 (ব্যাখ্যাসহ পরামর্শ)</option><option value="3">Tier 3 (শুধু পরামর্শ)</option><option value="2">Tier 2 (সারাংশ)</option><option value="1">Tier 1 (র ডাটা)</option></select></label>
+         <label class="qual-field"><span>কেন সেটি সবচেয়ে ভালো লেগেছে? (আর কোন অংশটি বুঝতে সমস্যা হয়েছে?)</span>
+          <textarea name="preferred_reason" rows="2" placeholder="যেমন: Why প্রমাণ দেখে এয়ার ফ্রেশনার বনাম গ্যাস বোঝা সহজ হয়েছে..."></textarea></label>
+         <label class="qual-field"><span>প্রাইভেসি বা স্বাধীনতা নিয়ে কোনো উদ্বেগ ছিল কি?</span>
+          <textarea name="privacy_concern" rows="2" placeholder="ক্যামেরা/অডিও ছাড়া Wi-Fi উপস্থিতি সম্পর্কে আপনার মতামত..."></textarea></label>
+         <label class="qual-field"><span>আর কী উন্নতি করলে সিস্টেমটি ব্যবহার করা সহজ হতো?</span>
+          <textarea name="improvement_suggestion" rows="2"></textarea></label>
+         <label class="qual-field"><span>রিসার্চারের পর্যবেক্ষণ (Think-Aloud নোট, ঐচ্ছিক)</span>
+          <textarea name="facilitator_notes" rows="2"></textarea></label>`
+      : `<label class="qual-field"><span>Which interface tier felt most helpful overall?</span>
+          <select name="preferred_tier"><option value="4">Tier 4 (Advice + Explanation)</option><option value="3">Tier 3 (Advice Only)</option><option value="2">Tier 2 (Summary)</option><option value="1">Tier 1 (Raw Data)</option></select></label>
+         <label class="qual-field"><span>Why did you prefer that tier, and what confused you in others?</span>
+          <textarea name="preferred_reason" rows="2" placeholder="e.g., Seeing baseline decay helped confirm the air freshener was not a gas leak..."></textarea></label>
+         <label class="qual-field"><span>Did anything raise privacy or autonomy concerns?</span>
+          <textarea name="privacy_concern" rows="2" placeholder="Thoughts on zero-camera/audio monitoring and Wi-Fi device counts..."></textarea></label>
+         <label class="qual-field"><span>What one improvement would increase your trust or ease of use?</span>
+          <textarea name="improvement_suggestion" rows="2"></textarea></label>
+         <label class="qual-field"><span>Facilitator Think-Aloud Observations (optional)</span>
+          <textarea name="facilitator_notes" rows="2"></textarea></label>`;
+    $('#qualModal').classList.add('open');
+    $('#qualSkipBtn').onclick = () => { $('#qualModal').classList.remove('open'); $('#sbExit').click(); };
+    $('#qualForm').onsubmit = async e => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      if (body.preferred_tier) body.preferred_tier = Number(body.preferred_tier);
+      try {
+        await call('POST', `study/participants/${encodeURIComponent(p.code)}/qualitative`, body);
+        $('#qualModal').classList.remove('open');
+        $('#sbExit').click();
+      } catch (err) {
+        $('#qualErr').textContent = err.message || 'Failed to save interview notes.';
+      }
+    };
+  }
+
   async function loadStudy() {
     try {
       const s = await get('study');
-      $('#participants tbody').innerHTML = (s.participants || []).map(p => `<tr>
-        <td><b>${esc(p.code)}</b></td><td>${esc(p.group || '—')}</td><td>${esc((p.tier_order || []).join(' → '))}</td>
-        <td>${p.completed_at ? 'Done (4/4)' : (p.current_step ?? 0) + '/4'}</td><td>${esc(p.language)}</td>
-        <td>${p.completed_at ? '' : `<button class="btn ghost p-go" data-id="${p.id}" style="padding:4px 10px;font-size:12px">Launch</button>`}</td>
-      </tr>`).join('') || '<tr><td colspan="6" class="muted">No participants yet</td></tr>';
+      $('#participants tbody').innerHTML = (s.participants || []).map(p => {
+        const prof = [p.tech_level, p.age_group, p.living_context].filter(Boolean).join(' · ') || '—';
+        const qual = p.qualitative_feedback ? '<span class="pill ok">Recorded</span>' : '—';
+        return `<tr>
+          <td><b>${esc(p.code)}</b></td><td>${esc(p.group || '—')}</td><td>${esc(prof)}</td><td>${esc((p.tier_order || []).join(' → '))}</td>
+          <td>${p.completed_at ? 'Done (4/4)' : (p.current_step ?? 0) + '/4'}</td><td>${esc(p.language)}</td><td>${qual}</td>
+          <td>${p.completed_at ? '' : `<button class="btn ghost p-go" data-id="${p.id}" style="padding:4px 10px;font-size:12px">Launch</button>`}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="8" class="muted">No participants yet</td></tr>';
 
       $('#resultsTable tbody').innerHTML = (s.by_tier || []).map(r => `<tr>
         <td>Tier ${r.tier}</td><td>${r.n}</td>
         <td>${r.decisions?.accuracy_pct != null ? r.decisions.accuracy_pct + '%' : '—'}</td>
-        <td>${r.decisions?.latency_ms ? Math.round(r.decisions.latency_ms.mean) + 'ms' : '—'}</td>
-        <td>${r.sus ? r.sus.mean : '—'}</td><td>${r.trust ? r.trust.mean : '—'}</td>
-        <td>${r.understanding ? r.understanding.mean : '—'}</td>
-        <td>${r.workload ? r.workload.mean : '—'}</td><td>${r.privacy ? r.privacy.mean : '—'}</td>
-        <td>${r.seq ? r.seq.mean : '—'}</td><td>${r.seconds ? r.seconds.mean + 's' : '—'}</td>
+        <td>${r.decisions?.false_alarm_accuracy_pct != null ? r.decisions.false_alarm_accuracy_pct + '%' : '—'}</td>
+        <td>${r.decisions?.fault_accuracy_pct != null ? r.decisions.fault_accuracy_pct + '%' : '—'}</td>
+        <td>${r.decisions?.latency_ms ? Math.round(r.decisions.latency_ms.mean) + '±' + Math.round(r.decisions.latency_ms.sd) + 'ms' : '—'}</td>
+        <td>${fmtMeanSd(r.sus)}</td><td>${fmtMeanSd(r.trust)}</td>
+        <td>${fmtMeanSd(r.understanding)}</td>
+        <td>${fmtMeanSd(r.workload)}</td><td>${fmtMeanSd(r.privacy)}</td>
+        <td>${fmtMeanSd(r.seq)}</td><td>${fmtMeanSd(r.seconds, 's')}</td>
         <td>${r.feedback ? r.feedback.correct + '/' + r.feedback.total : '0/0'}</td><td>${r.explain_opens ?? 0}</td>
-      </tr>`).join('') || '<tr><td colspan="13" class="muted">No responses yet</td></tr>';
+      </tr>`).join('') || '<tr><td colspan="15" class="muted">No responses yet</td></tr>';
 
       $$('.p-go').forEach(b => b.onclick = () => {
         const p = s.participants.find(x => String(x.id) === b.dataset.id);
@@ -872,22 +1214,32 @@
   }
 
   function startParticipantSession(p) {
+    if ((p.current_step || 0) === 0 && !consentedParticipants.has(p.code)) {
+      openConsentModal(p);
+      return;
+    }
+    launchParticipantTier(p);
+  }
+
+  function launchParticipantTier(p) {
     studySession = p;
     lang = p.language || 'en';
     insightSource = 'scenarios';
     scenarioIdx = 0;
     selectedDecision = null;
     completedScenarios = new Set();
-    applyI18n();
-    syncSourceButtons();
+    document.body.classList.remove('simple-mode');
     document.body.classList.add('participant');
     const step = p.current_step || 0;
     tier = (p.tier_order || [1, 2, 3, 4])[step] || 4;
+    activeStudyScenarios = studyScenarios.length ? seededShuffle(studyScenarios, `${p.code}:${tier}`) : [];
     tierOpenedAt = Date.now();
+    applyI18n();
+    syncSourceButtons();
     $('#studyBanner').hidden = false;
     updateStudyBanner();
     logEvent('tier_start', { target: 'tier_' + tier });
-    setView('insights', false);
+    setView('insights', false, false);
   }
 
   function syncSourceButtons() {
@@ -967,7 +1319,13 @@
 
   async function loadSummary() {
     const editing = document.activeElement && document.activeElement.closest('#devices');
-    summary = await get('summary');
+    const [sumRes, insRes] = await Promise.all([
+      get('summary'),
+      get('insights').catch(() => ({ rooms: [] })),
+    ]);
+    summary = sumRes;
+    insightsById = {};
+    (insRes.rooms || []).forEach(r => { if (r && r.device_id) insightsById[r.device_id] = r; });
     if (!editing) renderSummary();
   }
 
@@ -981,7 +1339,13 @@
     e.preventDefault();
     setView(el.dataset.view, true);
   });
-  window.addEventListener('hashchange', () => setView(viewFromHash(), false));
+  $$('.page-jumps button[data-jump]').forEach(b => b.onclick = () => setView(b.dataset.jump, true));
+  $('#pageBackBtn')?.addEventListener('click', () => {
+    const prev = viewHistory.pop();
+    setView(prev || 'overview', true, false);
+  });
+  window.addEventListener('hashchange', () => setView(viewFromHash(), false, false));
+  window.addEventListener('popstate', () => setView(viewFromHash(), false, false));
 
   $$('#tierSeg button').forEach(b => b.onclick = () => {
     $$('#tierSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -1004,6 +1368,24 @@
     $('#logFilter').style.display = logTab === 'ingest' ? '' : 'none';
   });
 
+  $('#modeBtn')?.addEventListener('click', () => {
+    uiMode = uiMode === 'simple' ? 'expert' : 'simple';
+    try { localStorage.setItem('rp_ui_mode', uiMode); } catch {}
+    applyUiMode();
+    if (activeView === 'insights') loadInsights();
+  });
+  $('#helpBtn')?.addEventListener('click', openGuideModal);
+  $('#openGuideBannerBtn')?.addEventListener('click', openGuideModal);
+  $('#guideCloseBtn')?.addEventListener('click', () => $('#guideModal').classList.remove('open'));
+  $('#guideDoneBtn')?.addEventListener('click', () => {
+    try { localStorage.setItem('rp_onboarded', '1'); } catch {}
+    $('#onboardBanner').hidden = true;
+    $('#guideModal').classList.remove('open');
+  });
+  $('#dismissOnboardBtn')?.addEventListener('click', () => {
+    try { localStorage.setItem('rp_onboarded', '1'); } catch {}
+    $('#onboardBanner').hidden = true;
+  });
   $('#toggleHiddenBtn').onclick = () => { showHidden = !showHidden; renderSummary(); };
   $('#privacyBtn').onclick = () => {
     privacyMode = !privacyMode;
@@ -1013,7 +1395,13 @@
     renderKpis();
     if (activeView === 'insights') loadInsights();
   };
-  $('#langBtn').onclick = () => { lang = lang === 'en' ? 'bn' : 'en'; applyI18n(); loadInsights(); };
+  $('#langBtn').onclick = () => {
+    lang = lang === 'en' ? 'bn' : 'en';
+    applyI18n();
+    updateNavBar();
+    if (summary) renderSummary();
+    loadInsights();
+  };
   $('#logFilter').onchange = renderLogs;
   $('#refreshBtn').onclick = refreshAll;
   $('#device').onchange = e => { device = e.target.value; renderSummary(); loadSeries(); loadInsights(); };
@@ -1035,11 +1423,15 @@
   };
   $('#sbExit').onclick = () => {
     studySession = null;
+    activeStudyScenarios = [];
     insightSource = 'live';
     syncSourceButtons();
     $('#qModal').classList.remove('open');
+    $('#consentModal').classList.remove('open');
+    $('#qualModal').classList.remove('open');
     document.body.classList.remove('participant');
     $('#studyBanner').hidden = true;
+    applyUiMode();
     setView('study');
   };
   $('#sbDone').onclick = () => {
@@ -1073,7 +1465,7 @@
       const res = await call('POST', `study/participants/${encodeURIComponent(studySession.code)}/advance`, {});
       $('#qModal').classList.remove('open');
       if (res && !res.completed_at) startParticipantSession(res);
-      else $('#sbExit').click();
+      else openQualitativeModal(res || studySession);
     } catch (err) {
       $('#qErr').textContent = err.message || 'Failed to save responses.';
     }
@@ -1081,8 +1473,11 @@
 
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(loadSeries, 200); });
 
-  applyI18n();
-  setView(viewFromHash(), false);
+  applyUiMode();
+  try {
+    if (!localStorage.getItem('rp_onboarded') && $('#onboardBanner')) $('#onboardBanner').hidden = false;
+  } catch {}
+  setView(viewFromHash(), false, false);
   refreshAll();
   setInterval(refreshAll, 60000);
 })();

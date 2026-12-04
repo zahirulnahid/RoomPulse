@@ -38,7 +38,10 @@ class PaperStudioTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user);
 
-        // Save edited text and reject path traversal
+        // Save edited text, verify it persists across re-listing (not overwritten by template), and reject path traversal
+        $this->putJson('/paper/file', ['path' => 'main.tex', 'content' => "\\documentclass[conference]{IEEEtran}\n% custom edit\n"])->assertOk();
+        $this->getJson('/paper/files')->assertOk();
+        $this->assertStringContainsString('% custom edit', $this->getJson('/paper/file?path=main.tex')->assertOk()->json('content'));
         $this->putJson('/paper/file', ['path' => 'notes.tex', 'content' => '% test section'])->assertOk();
         $this->putJson('/paper/file', ['path' => '../.env', 'content' => 'bad'])->assertStatus(422);
 

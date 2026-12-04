@@ -38,6 +38,8 @@ class StudyController extends Controller
             $dec = $decisions->where('tier', $tier);
             $decTotal = $dec->count();
             $decCorrect = $dec->where('is_correct', true)->count();
+            $s3 = $dec->where('scenario_id', 'air_freshener_false_alarm');
+            $s6 = $dec->where('scenario_id', 'pir_stuck_fault');
 
             $byTier[] = [
                 'tier' => $tier,
@@ -53,6 +55,9 @@ class StudyController extends Controller
                     'total' => $decTotal,
                     'correct' => $decCorrect,
                     'accuracy_pct' => $decTotal > 0 ? round(($decCorrect / $decTotal) * 100, 1) : null,
+                    'false_alarm_accuracy_pct' => $s3->count() > 0 ? round(($s3->where('is_correct', true)->count() / $s3->count()) * 100, 1) : null,
+                    'fault_accuracy_pct' => $s6->count() > 0 ? round(($s6->where('is_correct', true)->count() / $s6->count()) * 100, 1) : null,
+                    'over_reliance' => $dec->whereIn('scenario_id', ['air_freshener_false_alarm', 'pir_stuck_fault'])->where('is_correct', false)->count(),
                     'latency_ms' => $this->stats($dec->pluck('latency_ms')),
                 ],
                 'feedback' => [
@@ -87,6 +92,9 @@ class StudyController extends Controller
         $data = $request->validate([
             'code' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9_-]+$/', 'unique:study_participants,code'],
             'group' => ['nullable', 'string', 'max:40'],
+            'age_group' => ['nullable', 'string', 'max:20'],
+            'tech_level' => ['nullable', 'in:novice,occasional,expert'],
+            'living_context' => ['nullable', 'string', 'max:40'],
             'language' => ['nullable', 'in:en,bn'],
             'consent' => ['accepted'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -103,6 +111,9 @@ class StudyController extends Controller
                 'tier_order' => StudyParticipant::nextOrder(),
                 'language' => $data['language'] ?? 'en',
                 'group' => $data['group'] ?? null,
+                'age_group' => $data['age_group'] ?? null,
+                'tech_level' => $data['tech_level'] ?? null,
+                'living_context' => $data['living_context'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'consent' => true,
                 'started_at' => now(),
@@ -123,6 +134,20 @@ class StudyController extends Controller
             : ['current_step' => $next]);
 
         return response()->json($participant->fresh());
+    }
+
+    public function storeQualitative(Request $request, StudyParticipant $participant): JsonResponse
+    {
+        $data = $request->validate([
+            'preferred_tier' => ['nullable', 'integer', 'between:1,4'],
+            'preferred_reason' => ['nullable', 'string', 'max:1000'],
+            'privacy_concern' => ['nullable', 'string', 'max:1000'],
+            'improvement_suggestion' => ['nullable', 'string', 'max:1000'],
+            'facilitator_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $participant->update(['qualitative_feedback' => $data]);
+
+        return response()->json(['ok' => true, 'participant' => $participant->fresh()]);
     }
 
     public function storeDecision(Request $request): JsonResponse
@@ -230,6 +255,14 @@ class StudyController extends Controller
         $fb = InsightFeedback::create($data + ['user_id' => $request->user()->id, 'ts_unix' => time()]);
 
         return response()->json(['ok' => true, 'id' => $fb->id]);
+    }
+
+    public function destroyFeedback(Request $request, InsightFeedback $feedback): JsonResponse
+    {
+        abort_if($feedback->user_id && $feedback->user_id !== $request->user()->id, 403);
+        $feedback->delete();
+
+        return response()->json(['ok' => true]);
     }
 
     public function storeQuestionnaire(Request $request): JsonResponse

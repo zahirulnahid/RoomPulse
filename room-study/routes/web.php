@@ -38,9 +38,11 @@ Route::middleware('auth')->group(function () {
     Route::prefix('study')->group(function () {
         Route::post('participants', [StudyController::class, 'storeParticipant']);
         Route::post('participants/{participant}/advance', [StudyController::class, 'advance']);
+        Route::post('participants/{participant}/qualitative', [StudyController::class, 'storeQualitative']);
         Route::post('events', [StudyController::class, 'storeEvents'])->middleware('throttle:240,1');
         Route::post('decisions', [StudyController::class, 'storeDecision']);
         Route::post('feedback', [StudyController::class, 'storeFeedback']);
+        Route::delete('feedback/{feedback}', [StudyController::class, 'destroyFeedback']);
         Route::post('questionnaire', [StudyController::class, 'storeQuestionnaire']);
     });
 
