@@ -95,7 +95,14 @@
 <section class="view" id="view-signals" aria-label="Signals">
   <div id="signalsSummary" style="margin-bottom:12px"></div>
   <div class="kpis" id="kpis" style="margin-top:0"></div>
-  <h2><span><span data-i18n="signals.title"></span> <span id="devname" style="text-transform:none;letter-spacing:0"></span></span></h2>
+  <h2>
+    <span><span data-i18n="signals.title"></span> <span id="devname" style="text-transform:none;letter-spacing:0"></span></span>
+    <span class="controls" style="text-transform:none;letter-spacing:0;font-weight:500">
+      <a class="btn" id="sigPdf" target="_blank" style="padding:5px 11px;font-size:12.5px">Report PDF</a>
+      <a class="btn ghost" id="sigCsv" style="padding:5px 11px;font-size:12.5px">Readings CSV</a>
+      <a class="btn ghost" id="sigScans" style="padding:5px 11px;font-size:12.5px">WiFi CSV</a>
+    </span>
+  </h2>
   <div class="charts">
     <div class="card chart"><h3 data-i18n="chart.gas"></h3><div class="desc" data-i18n="chart.gas.d"></div>
       <div class="legend"><span><i style="background:var(--s1)"></i>MQ-2</span><span><i style="background:var(--s2)"></i>MQ-135</span></div>
@@ -166,6 +173,32 @@
   <div class="card tablewrap"><table id="participants"><thead><tr>
     <th data-i18n="study.code"></th><th data-i18n="study.group"></th><th>Profile</th><th data-i18n="study.order"></th><th data-i18n="study.progress"></th><th data-i18n="study.lang"></th><th>Interview</th><th></th>
   </tr></thead><tbody></tbody></table></div>
+
+  <h2>Thematic Analysis (Braun &amp; Clarke, 2006)</h2>
+  <div class="two">
+    <div class="card">
+      <div class="sub" style="margin-bottom:10px">6-phase reflexive coding: (1) Familiarization → (2) Initial codes → (3) Search themes → (4) Review → (5) Define &amp; name → (6) Report.</div>
+      <form class="grid" id="thematicForm">
+        <label>Participant<select name="participant_id" id="thematicParticipant" required></select></label>
+        <label>Initial code<input name="code" placeholder="e.g. confidence_helpful" required maxlength="120"></label>
+        <label>Candidate theme<select name="theme" required>
+          <option value="Plain-language clarity">Plain-language clarity</option>
+          <option value="Calibrated trust & confidence">Calibrated trust &amp; confidence</option>
+          <option value="Privacy granularity">Privacy granularity</option>
+          <option value="Autonomy & alert fatigue">Autonomy &amp; alert fatigue</option>
+          <option value="Sensor-fault transparency">Sensor-fault transparency</option>
+          <option value="Other">Other</option>
+        </select></label>
+        <label style="grid-column:1/-1">Verbatim quote<input name="quote" placeholder="e.g. The confidence bar stopped me from overreacting." maxlength="500"></label>
+        <div><button class="btn" type="submit">Add Code &amp; Theme</button><span class="ok" id="thematicSaved"></span></div>
+      </form>
+    </div>
+    <div class="card tablewrap">
+      <table id="thematicTable"><thead><tr>
+        <th>Theme</th><th class="n">Codes</th><th class="n">Participants</th><th>Initial Codes &amp; Sample Quotes</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+  </div>
 </section>
 
 {{-- ============ DATA & DEVICES ============ --}}

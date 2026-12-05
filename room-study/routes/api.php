@@ -14,6 +14,15 @@ Route::match(['get', 'post'], 'deploy', DeployController::class);
 // Maintenance links for FTP hosting, both need ?token=<DEPLOY_TOKEN> (see MaintenanceController)
 Route::get('migrate', [MaintenanceController::class, 'migrate']);
 Route::get('test-ingest', [MaintenanceController::class, 'testIngest']);
+Route::get('seed-demo', function (\Illuminate\Http\Request $request) {
+    $expected = (string) config('roomstudy.deploy_token');
+    if ($expected !== '' && ! hash_equals($expected, (string) ($request->header('X-Deploy-Token') ?? $request->query('token', '')))) {
+        return response()->json(['ok' => false, 'error' => 'unauthorized'], 401);
+    }
+    \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\DemoStudySeeder', '--force' => true]);
+
+    return response()->json(['ok' => true, 'message' => 'Demo home/lab/dorm data seeded']);
+});
 
 Route::prefix('v1')->group(function () {
     // Boards fetch live config (ingest URL, API key, hash salt, intervals) after Wi-Fi connects

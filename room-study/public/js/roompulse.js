@@ -1209,6 +1209,19 @@
         const p = s.participants.find(x => String(x.id) === b.dataset.id);
         if (p) startParticipantSession(p);
       });
+
+      if ($('#thematicParticipant')) {
+        $('#thematicParticipant').innerHTML = (s.participants || []).map(p => `<option value="${p.id}">${esc(p.code)}</option>`).join('');
+      }
+      if ($('#thematicTable tbody')) {
+        $('#thematicTable tbody').innerHTML = (s.thematic || []).map(t => `<tr>
+          <td><b>${esc(t.theme)}</b></td>
+          <td class="n">${t.count}</td>
+          <td class="n">${t.participants}</td>
+          <td><div>${(t.codes || []).map(c => `<code>${esc(c)}</code>`).join(' ')}</div>
+              ${(t.quotes || []).map(q => `<div class="sub" style="margin-top:3px">"${esc(q)}"</div>`).join('')}</td>
+        </tr>`).join('') || '<tr><td colspan="4" class="muted">No thematic codes yet</td></tr>';
+      }
     } catch {}
   }
 
@@ -1270,6 +1283,9 @@
     $('#exReadings').href = `${base}/data/readings?format=csv&${q}`;
     $('#exScans').href = `${base}/data/wifi-scans?format=csv&${q}`;
     if ($('#exPdf')) $('#exPdf').href = `${base}/data/report?${q}`;
+    if ($('#sigCsv')) $('#sigCsv').href = `${base}/data/readings?format=csv&${q}`;
+    if ($('#sigScans')) $('#sigScans').href = `${base}/data/wifi-scans?format=csv&${q}`;
+    if ($('#sigPdf')) $('#sigPdf').href = `${base}/data/report?${q}`;
     renderLogs();
   }
 
@@ -1321,6 +1337,9 @@
       $('#exReadings').href = `${base}/data/readings?format=csv&${q}`;
       $('#exScans').href = `${base}/data/wifi-scans?format=csv&${q}`;
       if ($('#exPdf')) $('#exPdf').href = `${base}/data/report?${q}`;
+      if ($('#sigCsv')) $('#sigCsv').href = `${base}/data/readings?format=csv&${q}`;
+      if ($('#sigScans')) $('#sigScans').href = `${base}/data/wifi-scans?format=csv&${q}`;
+      if ($('#sigPdf')) $('#sigPdf').href = `${base}/data/report?${q}`;
     }
   }
 
@@ -1428,6 +1447,18 @@
     e.target.reset(); loadStudy();
     if (p && p.id) startParticipantSession(p);
   };
+  if ($('#thematicForm')) {
+    $('#thematicForm').onsubmit = async e => {
+      e.preventDefault();
+      const fd = Object.fromEntries(new FormData(e.target));
+      await call('POST', `study/participants/${fd.participant_id}/qualitative`, {
+        thematic_codes: [{ code: fd.code, theme: fd.theme, quote: fd.quote || null }],
+      });
+      e.target.code.value = ''; e.target.quote.value = '';
+      $('#thematicSaved').textContent = 'Coded ' + new Date().toLocaleTimeString();
+      loadStudy();
+    };
+  }
   $('#sbExit').onclick = () => {
     studySession = null;
     activeStudyScenarios = [];

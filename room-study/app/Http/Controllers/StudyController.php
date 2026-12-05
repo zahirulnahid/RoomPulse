@@ -70,9 +70,33 @@ class StudyController extends Controller
             ];
         }
 
+        $thematic = [];
+        foreach ($participants as $p) {
+            foreach ($p->qualitative_feedback['thematic_codes'] ?? [] as $item) {
+                $theme = trim((string) ($item['theme'] ?? ''));
+                if ($theme === '') {
+                    continue;
+                }
+                $thematic[$theme]['theme'] = $theme;
+                $thematic[$theme]['codes'][] = $item['code'] ?? '';
+                $thematic[$theme]['participants'][$p->code] = true;
+                if (! empty($item['quote'])) {
+                    $thematic[$theme]['quotes'][] = $p->code.': '.$item['quote'];
+                }
+            }
+        }
+        $thematicSummary = collect($thematic)->map(fn ($t) => [
+            'theme' => $t['theme'],
+            'count' => count($t['codes']),
+            'participants' => count($t['participants']),
+            'codes' => array_values(array_unique(array_filter($t['codes']))),
+            'quotes' => array_slice($t['quotes'] ?? [], 0, 3),
+        ])->sortByDesc('count')->values();
+
         return response()->json([
             'participants' => $participants,
             'by_tier' => $byTier,
+            'thematic' => $thematicSummary,
             'counts' => [
                 'events' => UiEvent::count(),
                 'feedback' => $feedback->count(),
@@ -144,7 +168,17 @@ class StudyController extends Controller
             'privacy_concern' => ['nullable', 'string', 'max:1000'],
             'improvement_suggestion' => ['nullable', 'string', 'max:1000'],
             'facilitator_notes' => ['nullable', 'string', 'max:1000'],
+            'thematic_codes' => ['nullable', 'array', 'max:50'],
+            'thematic_codes.*.code' => ['required_with:thematic_codes', 'string', 'max:120'],
+            'thematic_codes.*.theme' => ['required_with:thematic_codes', 'string', 'max:120'],
+            'thematic_codes.*.quote' => ['nullable', 'string', 'max:500'],
         ]);
+        $existing = is_array($participant->qualitative_feedback) ? $participant->qualitative_feedback : [];
+        if (isset($data['thematic_codes']) && count($data) === 1) {
+            $data = array_merge($existing, ['thematic_codes' => array_merge($existing['thematic_codes'] ?? [], $data['thematic_codes'])]);
+        } else {
+            $data = array_merge($existing, $data);
+        }
         $participant->update(['qualitative_feedback' => $data]);
 
         return response()->json(['ok' => true, 'participant' => $participant->fresh()]);
