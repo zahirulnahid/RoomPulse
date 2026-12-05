@@ -1428,6 +1428,128 @@
     if (summary) renderSummary();
     loadInsights();
   };
+  let liveTimer = null;
+  if ($('#livePlotBtn')) {
+    $('#livePlotBtn').onclick = () => {
+      const btn = $('#livePlotBtn');
+      const on = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', on);
+      btn.textContent = on ? 'Live Plotter: ON (5s)' : 'Live Plotter: OFF';
+      btn.classList.toggle('ghost', !on);
+      clearInterval(liveTimer);
+      if (on) {
+        refreshAll();
+        liveTimer = setInterval(() => { if (activeView === 'signals') refreshAll(); }, 5000);
+      }
+    };
+  }
+
+  // ---------- USB Web Serial Plotter ----------
+  let usbPort = null, usbReader = null, usbKeepReading = false;
+  const USB_MAX = 120;
+  const usbData = { mq2: [], mq135: [], sound: [], motion: [], vib: [] };
+  const USB_COLS = [['mq2', '#2563eb'], ['mq135', '#f97316'], ['sound', '#10b981'], ['motion', '#8b5cf6'], ['vib', '#ef4444']];
+
+  function drawUsbPlot() {
+    const cv = $('#usbCanvas');
+    if (!cv || !cv.clientWidth) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = cv.width = cv.clientWidth * dpr, h = cv.height = 210 * dpr;
+    const cx = cv.getContext('2d');
+    cx.clearRect(0, 0, w, h);
+    const allVals = USB_COLS.flatMap(([k]) => usbData[k]);
+    const yMax = Math.max(100, ...allVals, 1023);
+    const y = v => h - 10 * dpr - (v / yMax) * (h - 20 * dpr);
+    cx.strokeStyle = css('--grid') || '#e2e8f0';
+    cx.lineWidth = dpr;
+    [0.25, 0.5, 0.75, 1].forEach(f => {
+      const yy = y(yMax * f);
+      cx.beginPath(); cx.moveTo(0, yy); cx.lineTo(w, yy); cx.stroke();
+    });
+    USB_COLS.forEach(([k, col]) => {
+      const arr = usbData[k];
+      if (arr.length < 2) return;
+      cx.strokeStyle = col;
+      cx.lineWidth = 2 * dpr;
+      cx.beginPath();
+      arr.forEach((v, i) => {
+        const x = (i / (USB_MAX - 1)) * w;
+        i ? cx.lineTo(x, y(v)) : cx.moveTo(x, y(v));
+      });
+      cx.stroke();
+    });
+  }
+
+  function parseUsbLine(line) {
+    const m1 = line.match(/MQ2:(\d+),MQ135:(\d+),Sound:(\d+),Motion:(\d+),Vib:(\d+)/i);
+    const m2 = !m1 && line.match(/mq2=(\d+)\s+mq135=(\d+)\s+sound=(\d+)\s+motion=(\d+).*?vib=(\d+)/i);
+    const m = m1 || m2;
+    if (!m) return;
+    const vals = { mq2: +m[1], mq135: +m[2], sound: +m[3], motion: +m[4], vib: +m[5] };
+    $('#uMq2').textContent = vals.mq2;
+    $('#uMq135').textContent = vals.mq135;
+    $('#uSnd').textContent = vals.sound;
+    $('#uMot').textContent = vals.motion;
+    $('#uVib').textContent = vals.vib;
+    USB_COLS.forEach(([k]) => {
+      usbData[k].push(vals[k]);
+      if (usbData[k].length > USB_MAX) usbData[k].shift();
+    });
+    drawUsbPlot();
+  }
+
+  async function disconnectUsb() {
+    usbKeepReading = false;
+    try { if (usbReader) await usbReader.cancel(); } catch {}
+    try { if (usbPort) await usbPort.close(); } catch {}
+    usbReader = null; usbPort = null;
+    if ($('#usbConnectBtn')) $('#usbConnectBtn').textContent = 'Connect USB';
+    if ($('#usbPlotStatus')) $('#usbPlotStatus').textContent = 'Disconnected.';
+  }
+
+  async function connectUsb() {
+    if (!('serial' in navigator)) {
+      $('#usbPlotStatus').textContent = 'Web Serial API requires Chrome or Edge over HTTPS.';
+      return;
+    }
+    if (usbPort) { await disconnectUsb(); return; }
+    try {
+      usbPort = await navigator.serial.requestPort();
+      await usbPort.open({ baudRate: 115200 });
+      usbKeepReading = true;
+      $('#usbConnectBtn').textContent = 'Disconnect USB';
+      $('#usbPlotStatus').textContent = 'Connected at 115200 baud — streaming live…';
+      const decoder = new TextDecoderStream();
+      usbPort.readable.pipeTo(decoder.writable).catch(() => {});
+      usbReader = decoder.readable.getReader();
+      let buf = '';
+      while (usbKeepReading) {
+        const { value, done } = await usbReader.read();
+        if (done) break;
+        buf += value;
+        const lines = buf.split(/\r?\n/);
+        buf = lines.pop() || '';
+        lines.forEach(l => parseUsbLine(l.trim()));
+      }
+    } catch (err) {
+      $('#usbPlotStatus').textContent = 'USB error: ' + (err?.message || err);
+      await disconnectUsb();
+    }
+  }
+
+  if ($('#usbPlotBtn')) {
+    $('#usbPlotBtn').onclick = () => {
+      const card = $('#usbPlotCard');
+      const show = card.style.display === 'none';
+      card.style.display = show ? '' : 'none';
+      if (show) drawUsbPlot();
+    };
+  }
+  if ($('#usbConnectBtn')) $('#usbConnectBtn').onclick = connectUsb;
+  if ($('#usbClearBtn')) $('#usbClearBtn').onclick = () => {
+    USB_COLS.forEach(([k]) => { usbData[k] = []; });
+    drawUsbPlot();
+  };
   $('#logFilter').onchange = renderLogs;
   $('#refreshBtn').onclick = refreshAll;
   $('#device').onchange = e => { device = e.target.value; renderSummary(); loadSeries(); loadInsights(); };

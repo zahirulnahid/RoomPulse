@@ -18,23 +18,26 @@
 \title{RoomPulse: Disentangling Information Abstraction and Explainability in Zero-App, Privacy-Preserving Ambient Room Monitoring}
 
 \author{
-\IEEEauthorblockN{First Author}
-\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
-\textit{University / Affiliation}\\
-City, Country \\
-email@example.edu}
+\IEEEauthorblockN{Md. Mujahidul Islam}
+\IEEEauthorblockA{ID: 2531256 \textperiodcentered\ MSc in Software Engineering \\
+\textit{Independent University, Bangladesh} \\
+Dhaka, Bangladesh}
 \and
-\IEEEauthorblockN{Second Author}
-\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
-\textit{University / Affiliation}\\
-City, Country \\
-email2@example.edu}
+\IEEEauthorblockN{Md. Zahirul Islam Nahid}
+\IEEEauthorblockA{ID: 2511925 \textperiodcentered\ MSc in Software Engineering \\
+\textit{Independent University, Bangladesh} \\
+Dhaka, Bangladesh \textperiodcentered\ zahirulnahid@gmail.com}
+\and
+\IEEEauthorblockN{Andalif}
+\IEEEauthorblockA{ID: 2120502 \textperiodcentered\ BSc in Computer Science and Engineering \\
+\textit{Independent University, Bangladesh} \\
+Dhaka, Bangladesh}
 }
 
 \maketitle
 
 \begin{abstract}
-Indoor spaces---shared offices, study labs, dormitories, and family homes---benefit from timely awareness of air quality, occupancy, acoustic etiquette, energy waste, and safety hazards. Camera- and microphone-based systems raise privacy resistance, while low-cost sensor dashboards typically expose raw telemetry or opaque alerts that increase cognitive workload and miscalibrate trust. We present \textbf{RoomPulse}, an open, low-cost (\textless BDT 5,000) ESP8266 ambient sensing node and bilingual (English/Bangla) explainable \emph{web} platform that combines passive motion, vibration, gas/VOC (MQ-2, MQ-135), sound envelope, and on-board salted-SHA-256 Wi-Fi occupancy discovery---without capturing images, audio, or raw MAC addresses. RoomPulse is \emph{zero-app}: no software is installed on the monitored occupant's phone; only remote checkers or room managers interact with the interface. To disentangle information abstraction from explainability, we evaluate four interface tiers---\textit{Raw Data}, \textit{Summary}, \textit{Advice Only}, and \textit{Explainable Advice}---in a counterbalanced within-subject study ($N \ge 15$) across six reproducible scenarios, including a benign false alarm (transient aerosol spray) and a sensor fault. We further report a full User-Centered Design (UCD) process: formative needfinding, dual personas, hierarchical task analysis, heuristic evaluation, and human-in-the-loop baseline adaptation.
+\textbf{Objective:} Shared offices, study labs, dormitories, and family homes benefit from timely awareness of room readiness (\emph{thakar upojogi kina}), pre-entry home status (\emph{bashay dhukar age bashar oboshtha}), air quality, acoustic etiquette, and energy waste---yet camera- and microphone-based systems raise privacy resistance, while raw sensor dashboards increase cognitive workload and miscalibrate trust. \textbf{System:} We present \textbf{RoomPulse}, an open, low-cost (BDT~895 core electronics; \textless BDT~5,000 total) ESP8266 ambient sensing node and bilingual (English/Bangla) explainable \emph{web} platform combining passive motion, vibration, gas/VOC (MQ-2, MQ-135), sound envelope, and on-board salted-SHA-256 Wi-Fi occupancy discovery without capturing images, audio, or raw MAC addresses. RoomPulse is \emph{zero-app}: monitored occupants install nothing. \textbf{Method:} Following a User-Centered Design (UCD) process (needfinding, dual personas, HTA, heuristic evaluation), we disentangle information abstraction from explainability across four interface tiers---\textit{Raw Data}, \textit{Summary}, \textit{Advice Only}, and \textit{Explainable Advice}---in a counterbalanced within-subject study ($N \ge 15$) across six scenarios, including a transient air-freshener false alarm and a stuck-PIR sensor fault, paired with Braun and Clarke (2006) reflexive thematic analysis. \textbf{Pilot Deployment:} A 6-day live office deployment (2,463 one-minute records; 207 Wi-Fi scans) demonstrates reliable end-to-end telemetry and empirically captures both Wi-Fi occupancy shifts and a real stuck-HIGH PIR fault.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -88,9 +91,9 @@ NodeMCU ESP8266 & Wi-Fi / MCU & Processing, SHA-256, buffer & 230 \\
 CD74HC4067 Mux  & \texttt{A0}, \texttt{D1,D2,D5,D6} & 16-ch analog mux (\texttt{3V3}) & 180 \\
 MQ-135 Sensor   & Mux \texttt{C3} (\texttt{VIN} 5\,V) & VOC/air; 10k/20k divider & 150 \\
 MQ-2 Sensor     & Mux \texttt{C1} (\texttt{VIN} 5\,V) & Gas/smoke; 10k/20k divider & 120 \\
-HC-SR501 PIR    & \texttt{D0} (\texttt{VIN} 5\,V)     & Motion events \& active sec & 95 \\
-KY-038 / KY-037 & Mux \texttt{C5} (\texttt{3V3})      & 30\,ms peak-to-peak envelope & 60 \\
-SW-420 Switch   & \texttt{D7} (\texttt{3V3})          & Rising-edge vibration ISR & 60 \\
+HC-SR501 PIR    & \texttt{OUT$\to$D0}, \texttt{VCC$\to$VIN}, \texttt{GND$\to$G} & Motion events \& active sec & 95 \\
+KY-038 / KY-037 & Mux \texttt{C5} (\texttt{VCC$\to$3V3}) & 30\,ms peak-to-peak envelope & 60 \\
+SW-420 Switch   & \texttt{DO$\to$D7}, \texttt{VCC$\to$3V3}, \texttt{GND$\to$G} & Rising-edge vibration ISR & 60 \\
 \midrule
 \multicolumn{3}{@{}l}{\textbf{Core Electronics Total} (excl.\ wiring/enclosure)} & \textbf{895} \\
 \bottomrule
@@ -209,6 +212,9 @@ Perceived Autonomy (1--7)& -- & -- & -- & -- \\
 
 \subsection{Quantitative Analysis}
 Results are computed from system logs (decision latency and correctness), questionnaire exports (SUS, Trust, NASA-TLX, Privacy, Autonomy), and the qualitative interview form. Non-parametric tests (Friedman with post-hoc Wilcoxon signed-rank) are used given the ordinal scales and modest sample; effect sizes are reported alongside $p$-values. Table~\ref{tab:results} is populated directly from the exported CSVs.
+
+\subsection{Pilot Hardware Telemetry}
+To validate RQ4 in a multi-day live deployment, node \texttt{node-10851f} (firmware \texttt{2.2.0}) was deployed in an \emph{Office} environment from \texttt{2026-11-29 16:15:08} to \texttt{2026-12-05 10:26:34} ($\approx 6$~days), streaming 2,463 one-minute summary records and 207 ARP Wi-Fi scans over HTTPS (RSSI $-73$ to $-34$\,dBm, mean $-46.93$\,dBm). Observed signal ranges were: MQ-2 average $2$--$118$ (mean $36.44$, peak $127$, boot baseline $68$), MQ-135 average $251$--$465$ (mean $288.83$, peak $468$, boot baseline $298$), sound peak $0$--$120$ (mean $3.05$), and vibration events $0$. Two real-world phenomena emerged naturally across the 6-day trace: (1) Wi-Fi occupancy varied realistically between $1$ and $5$ anonymized devices (mean $2.02$ across 207 scans), and (2) the HC-SR501 PIR sensor remained latched \texttt{HIGH} (\texttt{motion\_s} mean $60.00$\,s/min, range $51$--$69$\,s across all 2,463 minutes), empirically motivating our stuck-PIR fault detector (S6).
 
 \subsection{Qualitative Findings}
 Post-study semi-structured interviews and think-aloud transcripts were analyzed using Braun and Clarke's six-phase reflexive thematic analysis \cite{braun2006thematic}, following an inductive--deductive semantic coding strategy and their 15-point quality criteria: (1) familiarization with transcripts, (2) systematic initial code generation across all responses, (3) searching for candidate themes, (4) reviewing themes against coded extracts and the full dataset, (5) defining and naming final themes, and (6) producing the report with illustrative participant extracts (P01--P15). Representative themes include (i) preference for plain-language badges over raw logs, (ii) appreciation of confidence cues during ambiguous events, and (iii) concern about privacy granularity when room-level detail was shown.

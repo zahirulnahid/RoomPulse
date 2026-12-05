@@ -30,6 +30,8 @@
 
 #include "secrets.h"
 
+#define SERIAL_PLOTTER 1   // Set to 1 for Arduino IDE Serial Plotter (Tools -> Serial Plotter @ 115200)
+
 const unsigned long RECORD_INTERVAL_MS = 60UL * 1000;        // 1-minute summary records
 const unsigned long PUSH_INTERVAL_MS   = 10UL * 60 * 1000;   // push every 10 minutes
 const unsigned long RETRY_INTERVAL_MS  = 2UL * 60 * 1000;    // retry sooner after a failed push
@@ -491,6 +493,14 @@ void loop() {
     nextPushAt = millis() + (ok ? cfg.pushIntervalMs : RETRY_INTERVAL_MS);
   }
 
+#if SERIAL_PLOTTER
+  static unsigned long lastPlot = 0;
+  if (millis() - lastPlot >= 500) {
+    lastPlot = millis();
+    Serial.printf("MQ2:%d,MQ135:%d,Sound:%d,Motion:%d,Vib:%lu\n",
+      mq2, mq135, sound, motion ? 100 : 0, (vibCount - win.vibStart) * 20);
+  }
+#else
   static unsigned long lastSensorLog = 0;
   if (millis() - lastSensorLog >= 2000) {
     lastSensorLog = millis();
@@ -505,4 +515,5 @@ void loop() {
       WiFi.status(), WiFi.localIP().toString().c_str(), configSynced ? 1 : 0, recordCount,
       (long)(nextPushAt - millis()) / 1000);
   }
+#endif
 }

@@ -95,9 +95,31 @@
 <section class="view" id="view-signals" aria-label="Signals">
   <div id="signalsSummary" style="margin-bottom:12px"></div>
   <div class="kpis" id="kpis" style="margin-top:0"></div>
+  <div class="card" id="usbPlotCard" style="display:none;margin-top:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <div>
+        <h3 style="margin:0;font-size:14.5px">USB Live Serial Plotter (115200 baud)</h3>
+        <div class="sub" id="usbPlotStatus">Click "Connect USB (COM)" in Chrome/Edge to stream live waveforms.</div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="usbConnectBtn" type="button" style="padding:6px 12px;font-size:12.5px">Connect USB</button>
+        <button class="btn ghost" id="usbClearBtn" type="button" style="padding:6px 12px;font-size:12.5px">Clear</button>
+      </div>
+    </div>
+    <div class="legend" id="usbLegend">
+      <span><i style="background:#2563eb"></i>MQ-2: <b id="uMq2">—</b></span>
+      <span><i style="background:#f97316"></i>MQ-135: <b id="uMq135">—</b></span>
+      <span><i style="background:#10b981"></i>Sound: <b id="uSnd">—</b></span>
+      <span><i style="background:#8b5cf6"></i>Motion: <b id="uMot">—</b></span>
+      <span><i style="background:#ef4444"></i>Vib: <b id="uVib">—</b></span>
+    </div>
+    <canvas id="usbCanvas" style="width:100%;height:210px;display:block"></canvas>
+  </div>
   <h2>
     <span><span data-i18n="signals.title"></span> <span id="devname" style="text-transform:none;letter-spacing:0"></span></span>
     <span class="controls" style="text-transform:none;letter-spacing:0;font-weight:500">
+      <button class="btn ghost" id="livePlotBtn" type="button" aria-pressed="false" style="padding:5px 11px;font-size:12.5px">Live Plotter: OFF</button>
+      <button class="btn ghost" id="usbPlotBtn" type="button" style="padding:5px 11px;font-size:12.5px">USB Serial Plotter</button>
       <a class="btn" id="sigPdf" target="_blank" style="padding:5px 11px;font-size:12.5px">Report PDF</a>
       <a class="btn ghost" id="sigCsv" style="padding:5px 11px;font-size:12.5px">Readings CSV</a>
       <a class="btn ghost" id="sigScans" style="padding:5px 11px;font-size:12.5px">WiFi CSV</a>
