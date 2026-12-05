@@ -1,7 +1,7 @@
 /*
   RoomPulse Sensor Node (NodeMCU ESP8266) — Pure Plug & Play
 
-  Hardware:
+  Hardware (full pinout, tables and divider diagram: WIRING.md):
     Mux (HP4067 / 74HC4067): VCC->3V3, GND->GND, EN->GND, SIG->A0, S0->D1, S1->D2, S2->D5, S3->D6
       C1 <- MQ-2   AO (via 10k/20k divider)   MQ-2   VCC->VIN(5V)
       C3 <- MQ-135 AO (via 10k/20k divider)   MQ-135 VCC->VIN(5V)
@@ -15,7 +15,7 @@
     3. Done! The board connects to https://roompulse.amartable.com, fetches its config
        automatically, records 1-minute summaries, pushes 1 minute after boot and then
        every 10 minutes.
-    Hold FLASH button 3s to erase WiFi settings.
+    Short press FLASH = recalibrate gas baselines (in clean air). Hold FLASH 3s = erase WiFi settings.
 */
 
 #include <ESP8266WiFi.h>
@@ -36,7 +36,7 @@ const unsigned long RECORD_INTERVAL_MS = 60UL * 1000;        // 1-minute summary
 const unsigned long PUSH_INTERVAL_MS   = 10UL * 60 * 1000;   // push every 10 minutes
 const unsigned long RETRY_INTERVAL_MS  = 2UL * 60 * 1000;    // retry sooner after a failed push
 const unsigned long SCAN_INTERVAL_MS   = 5UL * 60 * 1000;    // WiFi device count every 5 minutes
-const char* FW_VERSION = "2.2.0";
+const char* FW_VERSION = "2.4.0";
 
 const char* AP_SSID = "MQ2-Setup";
 const char* AP_PASS = "12345678";
@@ -84,9 +84,9 @@ const int MUX_S[4] = {D1, D2, D5, D6};
 #define VIB_PIN   D7
 #define RESET_BTN 0      // FLASH button
 
-#define CH_MQ2    1
-#define CH_MQ135  3
-#define CH_SOUND  5
+// Mux channels. Defaults match WIRING.md; the server can override them per board
+// (device-config ch_mq2 / ch_mq135 / ch_sound) if a board was wired differently.
+int CH_MQ2 = 1, CH_MQ135 = 3, CH_SOUND = 5;
 
 const unsigned long WARMUP_MS = 60000;
 
@@ -144,11 +144,31 @@ int readSound() {
   return mx - mn;
 }
 
+// Baseline = "clean air" level of THIS board's sensors (each MQ sensor differs, so
+// readings are always judged relative to their own baseline).
+//  - Set once after warm-up, or immediately with a short press of FLASH.
+//  - Then tracked automatically: follows the reading DOWN quickly (~25 s) when the air
+//    is cleaner than the baseline (new-sensor burn-in drift), and UP very slowly (~12 h)
+//    so sensor aging is followed but real pollution episodes are not absorbed.
+float mq2BaseF = 0, mq135BaseF = 0;
+const float BASE_DOWN_ALPHA = 0.01f;          // per 250 ms sample
+const float BASE_UP_ALPHA   = 1.0f / 172800;  // per 250 ms sample (~12 h)
+
 void calibrate() {
-  mq2Base = readAvg(CH_MQ2);
-  mq135Base = readAvg(CH_MQ135);
+  long s2 = 0, s135 = 0;
+  for (int i = 0; i < 10; i++) { s2 += readAvg(CH_MQ2); s135 += readAvg(CH_MQ135); delay(20); }
+  mq2BaseF = s2 / 10.0f;
+  mq135BaseF = s135 / 10.0f;
+  mq2Base = (int)(mq2BaseF + 0.5f);
+  mq135Base = (int)(mq135BaseF + 0.5f);
   calibrated = true;
-  Serial.printf("Baseline  MQ-2: %d  MQ-135: %d\n", mq2Base, mq135Base);
+  Serial.printf("[calibrate] Baseline  MQ-2: %d  MQ-135: %d\n", mq2Base, mq135Base);
+}
+
+void trackBaseline(float &base, int &baseInt, int v) {
+  float a = v < base ? BASE_DOWN_ALPHA : BASE_UP_ALPHA;
+  base += (v - base) * a;
+  baseInt = (int)(base + 0.5f);
 }
 
 // ======================= Research logging: records, WiFi scan, push =======================
@@ -312,6 +332,18 @@ long jsonInt(const String& body, const char* key, long fallback) {
   return v > 0 ? v : fallback;
 }
 
+// Mux channel 0..15 from the config JSON; anything else keeps the current value
+int jsonChannel(const String& body, const char* key, int current) {
+  String pat = String("\"") + key + "\":";
+  int i = body.indexOf(pat);
+  if (i < 0) return current;
+  i += pat.length();
+  char c0 = body.charAt(i);
+  if (c0 < '0' || c0 > '9') return current;   // null or missing
+  int v = body.substring(i).toInt();
+  return (v >= 0 && v <= 15) ? v : current;
+}
+
 bool fetchRemoteConfig() {
   if (WiFi.status() != WL_CONNECTED) return false;
   String base = String(cfg.serverUrl);
@@ -353,6 +385,12 @@ bool fetchRemoteConfig() {
   cfg.recordIntervalMs = (unsigned long)jsonInt(body, "record_interval_s", 60) * 1000UL;
   cfg.pushIntervalMs   = (unsigned long)jsonInt(body, "push_interval_s", 600) * 1000UL;
   cfg.scanIntervalMs   = (unsigned long)jsonInt(body, "scan_interval_s", 300) * 1000UL;
+  int m2 = jsonChannel(body, "ch_mq2", CH_MQ2), m135 = jsonChannel(body, "ch_mq135", CH_MQ135), snd = jsonChannel(body, "ch_sound", CH_SOUND);
+  if (m2 != CH_MQ2 || m135 != CH_MQ135 || snd != CH_SOUND) {
+    CH_MQ2 = m2; CH_MQ135 = m135; CH_SOUND = snd;
+    if (calibrated) calibrate();   // baselines belong to the old channels
+  }
+  Serial.printf("[config] Channels  MQ-2=C%d  MQ-135=C%d  Sound=C%d\n", CH_MQ2, CH_MQ135, CH_SOUND);
   saveConfig();
   configSynced = true;
   Serial.printf("[config] Synced from %s (push every %lus)\n", cfg.serverUrl, cfg.pushIntervalMs / 1000);
@@ -411,7 +449,14 @@ void checkResetButton() {
       delay(500);
       ESP.restart();
     }
-  } else pressedAt = 0;
+  } else {
+    // Short press (0.05–1.5 s) = recalibrate baseline now (do it in clean air)
+    if (pressedAt && millis() - pressedAt > 50 && millis() - pressedAt < 1500) {
+      Serial.println("[calibrate] FLASH pressed -> recalibrating in clean air");
+      calibrate();
+    }
+    pressedAt = 0;
+  }
 }
 
 void setup() {
@@ -480,6 +525,11 @@ void loop() {
 
     bool alert = calibrated && (mq2 > mq2Base + mq2Offset || mq135 > mq135Base + mq135Offset);
     digitalWrite(LED_BUILTIN, alert ? LOW : HIGH);
+
+    if (calibrated && !alert) {
+      trackBaseline(mq2BaseF, mq2Base, mq2);
+      trackBaseline(mq135BaseF, mq135Base, mq135);
+    }
   }
 
   if (millis() - lastRecordAt >= cfg.recordIntervalMs) { lastRecordAt += cfg.recordIntervalMs; closeRecord(); }

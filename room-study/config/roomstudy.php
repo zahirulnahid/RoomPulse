@@ -21,4 +21,12 @@ return [
 
     // Max records accepted in one push
     'max_records' => 500,
+
+    // Mux channels per board (sent in /api/v1/device-config, firmware >= 2.4.0).
+    // Default wiring (WIRING.md): MQ-2 = C1, MQ-135 = C3, Sound = C5.
+    // Add an entry only for a board that was wired differently, then press RST on it.
+    'default_channels' => ['ch_mq2' => 1, 'ch_mq135' => 3, 'ch_sound' => 5],
+    'channels' => [
+        'node-753545' => ['ch_mq2' => 3, 'ch_mq135' => 1], // MQ-2 / MQ-135 swapped on the mux
+    ],
 ];

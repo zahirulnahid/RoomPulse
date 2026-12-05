@@ -68,7 +68,10 @@ class IngestController extends Controller
             'record_interval_s' => 60,
             'push_interval_s' => 600,
             'scan_interval_s' => 300,
-        ]);
+        ] + array_merge(
+            (array) config('roomstudy.default_channels', []),
+            (array) config("roomstudy.channels.$deviceId", []),
+        ));
     }
 
     public function store(Request $request): JsonResponse

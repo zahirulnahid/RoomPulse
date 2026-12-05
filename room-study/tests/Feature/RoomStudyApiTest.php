@@ -95,6 +95,16 @@ class RoomStudyApiTest extends TestCase
         $this->assertSame(1, Reading::first()->wifi_devices);
     }
 
+    public function test_device_config_sends_default_or_per_board_channels(): void
+    {
+        config(['roomstudy.channels' => ['node-swapped' => ['ch_mq2' => 3, 'ch_mq135' => 1]]]);
+
+        $this->getJson('/api/v1/device-config?device_id=node-normal')
+            ->assertOk()->assertJson(['ch_mq2' => 1, 'ch_mq135' => 3, 'ch_sound' => 5]);
+        $this->getJson('/api/v1/device-config?device_id=node-swapped')
+            ->assertOk()->assertJson(['ch_mq2' => 3, 'ch_mq135' => 1, 'ch_sound' => 5]);
+    }
+
     public function test_disabled_device_is_rejected(): void
     {
         Device::create(['device_id' => 'node-10851f', 'enabled' => false]);

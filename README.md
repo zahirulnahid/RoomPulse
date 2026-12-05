@@ -23,6 +23,8 @@ project_hci/
 | PIR HC-SR501 | OUT → D0, VCC→VIN |
 | SW-420 (vibration) | DO → D7, VCC→3V3 |
 
+Full pinout (every NodeMCU pin, mux channel truth table, free pins, divider diagram, power budget): **[mq2_web/WIRING.md](mq2_web/WIRING.md)**
+
 ## Firmware
 
 1. Copy `mq2_web/secrets.example.h` to `mq2_web/secrets.h` and set `SERVER_URL`, `INGEST_KEY` and `HASH_SALT`.
