@@ -84,6 +84,29 @@ class DataController extends Controller
         ]);
     }
 
+    public function report(Request $request): \Illuminate\View\View
+    {
+        $to = $this->parseTime($request->query('to'), time());
+        $from = $this->parseTime($request->query('from'), $to - 86400);
+        $deviceId = $request->query('device');
+        $device = $deviceId ? Device::find($deviceId) : Device::orderBy('device_id')->first();
+
+        $readings = Reading::query()
+            ->when($device, fn (Builder $q) => $q->where('device_id', $device->device_id))
+            ->whereBetween('ts_unix', [$from, $to])
+            ->orderBy('ts_unix')
+            ->limit(2000)
+            ->get();
+
+        $annotations = Annotation::query()
+            ->when($device?->room, fn (Builder $q) => $q->where('room', $device->room))
+            ->whereBetween('ts_unix', [$from, $to])
+            ->orderBy('ts_unix')
+            ->get();
+
+        return view('report', compact('device', 'readings', 'annotations', 'from', 'to'));
+    }
+
     private function timeSeries(Request $request, Builder $q, array $cols, string $name, bool $hasDevice = true): JsonResponse|StreamedResponse
     {
         $to = $this->parseTime($request->query('to'), time());

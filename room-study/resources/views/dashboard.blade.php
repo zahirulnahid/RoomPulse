@@ -193,6 +193,7 @@
   <h2 data-i18n="export.title"></h2>
   <div class="card">
     <div class="controls">
+      <a class="btn" id="exPdf" target="_blank">Export PDF</a>
       <a class="btn ghost" id="exReadings">Readings CSV</a>
       <a class="btn ghost" id="exScans">WiFi scans CSV</a>
       <a class="btn ghost" href="{{ url('data/annotations') }}?format=csv&from=0">Notes CSV</a>

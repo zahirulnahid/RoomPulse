@@ -1269,6 +1269,7 @@
       yMax: niceMax(Math.max(0, ...vib.map(p => p[1])), 3), series: [{ name: 'Events', color: css('--s2'), pts: vib }] });
     $('#exReadings').href = `${base}/data/readings?format=csv&${q}`;
     $('#exScans').href = `${base}/data/wifi-scans?format=csv&${q}`;
+    if ($('#exPdf')) $('#exPdf').href = `${base}/data/report?${q}`;
     renderLogs();
   }
 
@@ -1314,6 +1315,13 @@
     const on = visible.filter(d => d.online).length;
     $('#sub').textContent = `${visible.length} active device(s), ${on} online · auto-refresh every 60s`;
     $('#counts').textContent = `${s.counts.readings.toLocaleString()} readings · ${s.counts.wifi_scans.toLocaleString()} WiFi scans · ${s.counts.annotations} notes`;
+    if (device) {
+      const t1 = Math.floor(Date.now() / 1000), t0 = t1 - minutes * 60;
+      const q = `device=${encodeURIComponent(device)}&from=${t0}&to=${t1}`;
+      $('#exReadings').href = `${base}/data/readings?format=csv&${q}`;
+      $('#exScans').href = `${base}/data/wifi-scans?format=csv&${q}`;
+      if ($('#exPdf')) $('#exPdf').href = `${base}/data/report?${q}`;
+    }
   }
 
   async function loadSummary() {
