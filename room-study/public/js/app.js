@@ -12,7 +12,7 @@
       home: 'Home', insights: 'Insights', trends: 'Trends', settings: 'Settings', rooms: 'Rooms',
       insightsSub: 'What the sensors suggest right now, and why.',
       morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Good night',
-      homeStatus: 'Home status', allGood: 'Everything looks good', allGoodDesc: 'Air is fresh and rooms are calm.',
+      homeStatus: 'Home status', allGood: 'Everything looks good', allGoodDesc: 'Air is fresh and rooms are calm.', offlineN: n => n === 1 ? '1 board offline' : `${n} boards offline`, rename: 'Rename room', renamePrompt: 'Room name (e.g. Bedroom, Lab 304)', saved: 'Saved',
       alertsN: n => n === 1 ? '1 thing needs attention' : `${n} things need attention`,
       online: 'Online', occupied: 'Occupied', comfort: 'Comfort', offline: 'Offline', noRooms: 'No sensor boards yet. Power one on and it appears here.',
       empty: 'Empty', busy: 'Busy', occupiedS: 'Occupied', people: n => `~${n} ${n === 1 ? 'person' : 'people'}`,
@@ -44,7 +44,7 @@
       home: 'হোম', insights: 'পরামর্শ', trends: 'প্রবণতা', settings: 'সেটিংস', rooms: 'রুম',
       insightsSub: 'সেন্সর এখন কী বলছে, এবং কেন।',
       morning: 'শুভ সকাল', afternoon: 'শুভ অপরাহ্ন', evening: 'শুভ সন্ধ্যা', night: 'শুভ রাত্রি',
-      homeStatus: 'বাসার অবস্থা', allGood: 'সব ঠিক আছে', allGoodDesc: 'বাতাস পরিষ্কার, রুমগুলো শান্ত।',
+      homeStatus: 'বাসার অবস্থা', allGood: 'সব ঠিক আছে', allGoodDesc: 'বাতাস পরিষ্কার, রুমগুলো শান্ত।', offlineN: n => `${n}টি বোর্ড অফলাইন`, rename: 'রুমের নাম বদলান', renamePrompt: 'রুমের নাম (যেমন: শোবার ঘর)', saved: 'সংরক্ষিত',
       alertsN: n => `${n}টি বিষয়ে মনোযোগ দরকার`,
       online: 'অনলাইন', occupied: 'মানুষ আছে', comfort: 'স্বস্তি', offline: 'অফলাইন', noRooms: 'এখনো কোনো সেন্সর বোর্ড নেই।',
       empty: 'খালি', busy: 'ব্যস্ত', occupiedS: 'মানুষ আছে', people: n => `~${n} জন`,
@@ -122,7 +122,7 @@
       const [summary, ins] = await Promise.all([api('summary'), api('insights')]);
       S.summary = summary;
       S.insights = Object.fromEntries((ins.rooms || []).map(r => [r.device_id, r]));
-      S.rooms = (summary.devices || []).map(d => ({ ...d, ins: S.insights[d.device_id] || null }));
+      S.rooms = (summary.devices || []).filter(d => d.enabled !== false && d.enabled !== 0).map(d => ({ ...d, ins: S.insights[d.device_id] || null }));
       S.lastOk = Date.now();
       $('#offline').hidden = true;
       render();
@@ -174,7 +174,8 @@
 
   function renderHero() {
     const rooms = S.rooms;
-    const alerts = rooms.flatMap(r => recsOf(r).filter(x => x.severity === 'critical' || x.severity === 'warning').map(x => ({ ...x, room: roomName(r) })));
+    const offlineRooms = rooms.filter(r => !r.online);
+    const alerts = rooms.filter(r => r.online).flatMap(r => recsOf(r).filter(x => x.severity === 'critical' || x.severity === 'warning').map(x => ({ ...x, room: roomName(r) })));
     const online = rooms.filter(r => r.online).length;
     const occ = rooms.filter(r => r.ins?.states?.occupancy && r.ins.states.occupancy.state !== 'empty').length;
     const scores = rooms.map(r => r.ins?.states?.comfort?.score).filter(v => v != null);
@@ -182,8 +183,8 @@
     const crit = alerts.some(a => a.severity === 'critical');
     const hero = $('#hero');
     hero.className = 'hero' + (crit ? ' alert' : alerts.length ? ' warn' : '');
-    const headline = alerts.length ? t('alertsN', alerts.length) : t('allGood');
-    const desc = alerts.length ? alerts.slice(0, 2).map(a => `${a.room}: ${L[lang].rec[a.code] || a.code}`).join(' · ') : t('allGoodDesc');
+    const headline = alerts.length ? t('alertsN', alerts.length) : online ? t('allGood') : t('offlineN', offlineRooms.length);
+    const desc = alerts.length ? alerts.slice(0, 2).map(a => `${a.room}: ${L[lang].rec[a.code] || a.code}`).join(' · ') : (offlineRooms.length ? `${t('offlineN', offlineRooms.length)}: ${offlineRooms.map(roomName).join(', ')}` : t('allGoodDesc'));
     hero.innerHTML = `<div class="label">${esc(t('homeStatus'))}</div><div class="headline">${esc(headline)}</div><div class="desc">${esc(desc)}</div>
       <div class="stats"><div class="stat"><b>${online}/${rooms.length}</b><span>${esc(t('online'))}</span></div>
       <div class="stat"><b>${occ}</b><span>${esc(t('occupied'))}</span></div>
@@ -201,7 +202,7 @@
       const chips = [];
       if (st.air) chips.push(`<span class="chip"><i style="background:${st.air.level === 'good' ? 'var(--good)' : st.air.level === 'moderate' ? 'var(--fair)' : 'var(--crit)'}"></i>${esc(word(st.air.level))}</span>`);
       if (st.noise) chips.push(`<span class="chip"><i style="background:var(--noise)"></i>${esc(word(st.noise.level))}</span>`);
-      return `<div class="room sev-${sev}${r.online ? '' : ' off'}" data-room="${esc(r.device_id)}" role="button" tabindex="0">
+      return `<div class="room sev-${r.online ? sev : 'ok'}${r.online ? '' : ' off'}" data-room="${esc(r.device_id)}" role="button" tabindex="0">
         <div class="row"><div class="ico">${svg(r.online ? 'room' : 'room')}</div>${ring(st.comfort?.score ?? null, 46, 5)}</div>
         <div><div class="name">${esc(roomName(r))}</div>
         <div class="occ"><span class="livedot${r.online ? '' : ' off'}" style="display:inline-block;margin-right:6px;width:7px;height:7px"></span>${esc(r.online ? occText(st) : t('offline'))}</div></div>
@@ -491,6 +492,14 @@
     S.trendHours = +b.dataset.h; $$('#trendRange button').forEach(x => x.setAttribute('aria-pressed', x === b)); loadTrends();
   }));
   $('#sheetBack').addEventListener('click', () => closeRoom());
+  $('#sheetEdit').addEventListener('click', async () => {
+    const r = S.rooms.find(x => x.device_id === S.openRoom); if (!r) return;
+    const name = prompt(t('renamePrompt'), r.room || '');
+    if (name == null || name.trim() === (r.room || '')) return;
+    const res = await fetch(`${RP.base}/devices/${encodeURIComponent(r.device_id)}`, { method: 'PATCH', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': RP.csrf }, body: JSON.stringify({ room: name.trim() || null }) });
+    if (res.ok) { toast(t('saved')); await load(); } else toast(`HTTP ${res.status}`);
+  });
   window.addEventListener('popstate', () => { if (S.openRoom && !location.hash.startsWith('#room=')) closeRoom(true); });
   $('#refreshBtn').addEventListener('click', () => { load(true); if (S.openRoom) loadDetailChart(); });
 

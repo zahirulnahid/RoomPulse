@@ -393,6 +393,8 @@
       backBtn.textContent = prev ? `${tUi('nav.back')} (${tUi('nav.' + prev)})` : `${tUi('nav.back')} (${tUi('nav.overview')})`;
       backBtn.disabled = !prev && activeView === 'overview';
     }
+    const pageBar = $('#pageBar');
+    if (pageBar) pageBar.style.display = activeView === 'overview' ? 'none' : '';   // nothing to go back to
     const crumb = $('#pageCrumb');
     if (crumb) {
       crumb.textContent = activeView === 'overview'
@@ -1267,7 +1269,8 @@
     const rows = d.rows || [], an = a.rows || [], gap = 900, n = v => Math.round(v);
     lastReadings = rows;
     const pts = (k, min = -Infinity) => rows.filter(r => r[k] !== null && Number(r[k]) >= min).map(r => [Number(r.ts_unix), Number(r[k])]);
-    drawChart($('#c-gas'), { label: 'Gas', t0, t1, kind: 'line', gap, annotations: an, yMax: 1023, fmt: n, series: [
+    const gasPeak = Math.max(0, ...pts('mq2_avg', 0).map(p => p[1]), ...pts('mq135_avg', 0).map(p => p[1]));
+    drawChart($('#c-gas'), { label: 'Gas', t0, t1, kind: 'line', gap, annotations: an, yMax: Math.min(1023, niceMax(gasPeak * 1.25, 50)), fmt: n, series: [
       { name: 'MQ-2', color: css('--s1'), pts: pts('mq2_avg') }, { name: 'MQ-135', color: css('--s2'), pts: pts('mq135_avg') }] });
     const snd = pts('sound_max', 0);
     drawChart($('#c-sound'), { label: 'Sound', t0, t1, kind: 'line', gap, annotations: an, fmt: n,

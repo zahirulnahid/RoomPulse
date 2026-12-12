@@ -3,6 +3,8 @@
 @section('content')
 <div class="wrap">
 
+<a class="mobile-cta" href="{{ route('app') }}"><img src="{{ asset('icons/icon-192.png') }}" alt=""><div><b>Open the RoomPulse app</b><span>Made for phones · installable</span></div><i>›</i></a>
+
 <div class="study-banner" id="studyBanner" hidden>
   <div><b id="sbTitle"></b><div style="font-size:12.5px;opacity:.8" id="sbSub"></div></div>
   <div class="controls"><button class="btn" id="sbDone" type="button"></button>

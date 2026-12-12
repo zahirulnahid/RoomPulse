@@ -86,7 +86,9 @@
         <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <div class="sheet-title"><div id="sheetName"></div><div class="muted small" id="sheetMeta"></div></div>
-      <span style="width:40px"></span>
+      <button class="icon-btn" id="sheetEdit" aria-label="Rename room">
+        <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>
+      </button>
     </div>
     <div class="sheet-body" id="sheetBody"></div>
   </div>
