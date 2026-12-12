@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title', 'RoomPulse')</title>
+<link rel="manifest" href="{{ asset('manifest.json') }}">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+<link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
 <link rel="stylesheet" href="{{ asset('css/roompulse.css') }}?v={{ filemtime(public_path('css/roompulse.css')) }}">
 <style>
 :root{

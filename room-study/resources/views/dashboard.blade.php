@@ -11,7 +11,7 @@
 
 <header>
   <div class="brand">
-    <div class="brand-mark" aria-hidden="true">RP</div>
+    <img src="{{ asset('icons/logo.svg') }}" alt="" width="34" height="34" style="border-radius:10px">
     <div>
       <h1>RoomPulse</h1>
       <div class="sub" id="sub" data-i18n="loading"></div>
@@ -27,6 +27,7 @@
     <button class="btn ghost" id="privacyBtn" type="button" data-i18n="privacy.detailed"></button>
     <button class="btn ghost" id="helpBtn" type="button" data-i18n="help.btn"></button>
     <button class="btn ghost lang" id="langBtn" type="button" aria-label="Language">বাংলা</button>
+    <a class="btn ghost" href="{{ route('app') }}" title="Mobile app">📱 App</a>
     <button class="btn ghost researcher-only" id="refreshBtn" type="button" data-i18n="refresh"></button>
     <form method="post" action="{{ route('logout') }}" style="margin:0" class="researcher-only">@csrf<button class="btn ghost" data-i18n="logout"></button></form>
   </div>

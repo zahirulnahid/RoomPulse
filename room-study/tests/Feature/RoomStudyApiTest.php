@@ -124,6 +124,20 @@ class RoomStudyApiTest extends TestCase
         $zip->close();
     }
 
+    public function test_mobile_app_requires_login_and_is_installable(): void
+    {
+        $this->get('/app')->assertRedirect('/login');
+        $this->actingAs(User::factory()->create())->get('/app')
+            ->assertOk()->assertSee('manifest.json', false)->assertSee('js/app.js', false);
+
+        $manifest = json_decode(file_get_contents(public_path('manifest.json')), true);
+        $this->assertSame('standalone', $manifest['display']);
+        foreach ($manifest['icons'] as $icon) {
+            $this->assertFileExists(public_path($icon['src']));
+        }
+        $this->assertFileExists(public_path('sw.js'));
+    }
+
     public function test_disabled_device_is_rejected(): void
     {
         Device::create(['device_id' => 'node-10851f', 'enabled' => false]);
