@@ -2,6 +2,10 @@
 
 Board: **NodeMCU 1.0 (ESP-12E, ESP8266)** · Firmware: [mq2_web.ino](mq2_web.ino) (pins defined at the `// ---- Pins ----` block)
 
+<img src="../docs/hardware/sensor-node-prototype.jpg" width="360" alt="Assembled sensor node">
+
+*The assembled prototype: NodeMCU (left), HP4067 mux (centre), gas sensor, KY-038, SW-420 and PIR.*
+
 ## 1. Block diagram
 
 ```

@@ -68,6 +68,30 @@ flowchart LR
 - **Insights engine**: compares each room against *its own* history (7-day baselines, same-hour z-scores), fuses the occupancy signals with weights, and turns it all into graded recommendations with evidence.
 - **Interfaces**: a research dashboard (signals, logs, study tools, exports) and a mobile app for everyday use.
 
+## The hardware
+
+<table>
+<tr>
+<td width="42%"><img src="docs/hardware/sensor-node-prototype.jpg" alt="RoomPulse sensor node prototype"></td>
+<td>
+
+**Sensor node prototype**: everything fits in a small enclosure that sits on a shelf or desk.
+
+| In the photo | Part | Role |
+|---|---|---|
+| Black board, left | NodeMCU ESP8266 on an expansion base | Brain + WiFi |
+| Blue board, centre | HP4067 16-channel analog mux | Gives the single ADC pin 16 inputs |
+| Silver mesh can | MQ gas sensor | Gas / air quality |
+| Red board, top | KY-038 microphone module | Loudness level only, nothing recorded |
+| Small blue board | SW-420 | Vibration (doors, footsteps) |
+| White dome, bottom | HC-SR501 PIR | Motion |
+
+Total cost is about **US$15**. Pin-by-pin wiring is in **[WIRING.md](mq2_web/WIRING.md)**.
+
+</td>
+</tr>
+</table>
+
 ## Screenshots
 
 <table>
