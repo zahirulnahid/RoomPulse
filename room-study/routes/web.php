@@ -14,7 +14,7 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::view('app', 'app')->name('app');   // mobile PWA
+    Route::view('mobile', 'app')->name('app');   // mobile PWA (not /app: blocked by root .htaccess)
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
     // Same read API as /api/v1, but with the dashboard login session

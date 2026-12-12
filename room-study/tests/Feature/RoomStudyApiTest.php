@@ -126,8 +126,8 @@ class RoomStudyApiTest extends TestCase
 
     public function test_mobile_app_requires_login_and_is_installable(): void
     {
-        $this->get('/app')->assertRedirect('/login');
-        $this->actingAs(User::factory()->create())->get('/app')
+        $this->get('/mobile')->assertRedirect('/login');
+        $this->actingAs(User::factory()->create())->get('/mobile')
             ->assertOk()->assertSee('manifest.json', false)->assertSee('js/app.js', false);
 
         $manifest = json_decode(file_get_contents(public_path('manifest.json')), true);

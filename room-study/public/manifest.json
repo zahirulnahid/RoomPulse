@@ -2,8 +2,8 @@
   "name": "RoomPulse",
   "short_name": "RoomPulse",
   "description": "Live air, noise and occupancy for your rooms",
-  "id": "./app",
-  "start_url": "./app",
+  "id": "./mobile",
+  "start_url": "./mobile",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -17,7 +17,7 @@
     { "src": "icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "Insights", "url": "./app#insights", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Insights", "url": "./mobile#insights", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Full dashboard", "url": "./", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -1,6 +1,6 @@
 /* RoomPulse service worker: app shell cache-first, live data network-first with offline fallback. */
-const VERSION = 'rp-v1';
-const SHELL = ['app', 'css/app.css', 'js/app.js', 'manifest.json',
+const VERSION = 'rp-v2';
+const SHELL = ['mobile', 'css/app.css', 'js/app.js', 'manifest.json',
   'icons/logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req).then(res => {
       if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req).then(r => r || caches.match('app'))));
+    }).catch(() => caches.match(req).then(r => r || caches.match('mobile'))));
     return;
   }
 
