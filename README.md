@@ -1,66 +1,170 @@
-# Room Study — HCI sensor data collection
+<div align="center">
 
-Low-cost room sensing for an HCI / UI-UX research project. NodeMCU boards measure a room,
-push one-minute summaries to a Laravel server every 10 minutes, and researchers explore,
-annotate and export the data from a web dashboard.
+<img src="room-study/public/icons/logo.svg" width="96" alt="RoomPulse logo">
 
-```
-project_hci/
-├── room-study/          Laravel 12 server: ingest API, read API, dashboard  → see room-study/README.md
-├── mq2_web/             NodeMCU firmware (all sensors + push to server)
-├── mq2_test/            Minimal MQ-2 test sketch
-└── .github/workflows/   Test + FTP deploy to cPanel on every push to main
-```
+# RoomPulse
 
-## Hardware (per room)
+**Explainable, privacy-first room sensing: low-cost IoT sensors + an interface people can trust.**
 
-| Sensor | Connection |
+Air quality · noise · occupancy · gas safety, without cameras or microphones recording anything.
+
+[![Test & deploy](https://github.com/zahirulnahid/RoomPulse/actions/workflows/deploy.yml/badge.svg)](https://github.com/zahirulnahid/RoomPulse/actions/workflows/deploy.yml)
+![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.2-777BB4?logo=php&logoColor=white)
+![ESP8266](https://img.shields.io/badge/ESP8266-NodeMCU-E7352C?logo=espressif&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
+![Languages](https://img.shields.io/badge/UI-English%20%7C%20বাংলা-0ea5e9)
+
+[**Live demo**](https://roompulse.amartable.com) · [Mobile app](https://roompulse.amartable.com/mobile) · [Wiring guide](mq2_web/WIRING.md) · [Server docs](room-study/README.md)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-home.png" width="200" alt="Home">&nbsp;
+  <img src="docs/screenshots/mobile-room.png" width="200" alt="Room detail">&nbsp;
+  <img src="docs/screenshots/mobile-insights.png" width="200" alt="Insights">&nbsp;
+  <img src="docs/screenshots/mobile-trends.png" width="200" alt="Trends">
+</p>
+
+---
+
+## Why RoomPulse?
+
+Smart-room systems usually either show raw numbers nobody understands, or give black-box advice nobody trusts.
+RoomPulse is an **HCI research platform** that studies the space in between: how much explanation a
+person needs before they trust, and act on, what a room sensor tells them.
+
+| | |
 |---|---|
-| HP4067 16-ch mux | VCC 3V3, GND, EN→GND, SIG→A0, S0→D1, S1→D2, S2→D5, S3→D6 |
-| MQ-2 (gas/smoke) | AO → 10k/20k divider → mux C1, VCC→VIN |
-| MQ-135 (air quality) | AO → 10k/20k divider → mux C3, VCC→VIN |
-| KY-038 (sound) | AO → mux C5, VCC→3V3 |
-| PIR HC-SR501 | OUT → D0, VCC→VIN |
-| SW-420 (vibration) | DO → D7, VCC→3V3 |
+| 🏠 **Room-level awareness** | Occupancy (motion + sound + WiFi presence fusion), air quality, noise, gas safety and a 0–100 comfort score |
+| 💡 **Explainable insights** | Every suggestion ("open a window", "gas detected") comes with its evidence, the room's own baseline and a confidence value |
+| 🔒 **Privacy by design** | No camera, no audio recording, WiFi MAC addresses salted and hashed on the device before upload |
+| 🧪 **Built-in user study** | Four interface tiers, counterbalanced order, SUS / trust / understanding questionnaires and interaction logging |
+| 📱 **Installable app** | Smart-home style PWA with offline support, light/dark themes and English/Bangla |
+| 💸 **Low cost** | About US$15 of parts per room, on a NodeMCU and an analog multiplexer |
 
-Full pinout (every NodeMCU pin, mux channel truth table, free pins, divider diagram, power budget): **[mq2_web/WIRING.md](mq2_web/WIRING.md)**
+## How it works
 
-## Firmware
+```mermaid
+flowchart LR
+  subgraph Room["🏠 Each room (≈ US$15)"]
+    S1[MQ-2 gas] --> MUX[HP4067<br/>16-ch mux]
+    S2[MQ-135 air] --> MUX
+    S3[KY-038 sound] --> MUX
+    MUX --> ESP[NodeMCU<br/>ESP8266]
+    P[PIR motion] --> ESP
+    V[SW-420 vibration] --> ESP
+    W((WiFi ARP scan<br/>hashed MACs)) --> ESP
+  end
+  ESP -- "1-min records,<br/>HTTPS batch every 10 min" --> API[Laravel ingest API]
+  API --> DB[(MySQL)]
+  DB --> ENG[RoomInsights engine<br/>baselines · fusion · anomalies]
+  ENG --> DASH[Research dashboard]
+  ENG --> PWA[Mobile PWA]
+  DASH --> STUDY[HCI study data<br/>SUS · trust · logs]
+```
 
-1. Copy `mq2_web/secrets.example.h` to `mq2_web/secrets.h` and set `SERVER_URL`, `INGEST_KEY` and `HASH_SALT`.
-2. Flash with the Arduino IDE (board: NodeMCU 1.0) or:
-   ```bash
-   arduino-cli compile --upload -p COM11 --fqbn esp8266:esp8266:nodemcuv2 mq2_web
-   ```
-   Required library: WiFiManager.
-3. On first boot, join the WiFi `MQ2-Setup` (password `12345678`) and choose the room's WiFi.
+- **Firmware**: records one summary per minute (avg/peak gas, sound, motion seconds, vibration, WiFi device count), buffers them in RAM and pushes them in batches. Gas baselines self-calibrate, mux channels are configurable per board from the server, and a captive portal handles WiFi setup.
+- **Insights engine**: compares each room against *its own* history (7-day baselines, same-hour z-scores), fuses the occupancy signals with weights, and turns it all into graded recommendations with evidence.
+- **Interfaces**: a research dashboard (signals, logs, study tools, exports) and a mobile app for everyday use.
 
-## Deployment (GitHub Actions → cPanel FTP)
+## Screenshots
 
-Every push to `main` that touches `room-study/` runs the tests. If they pass, the workflow:
-1. builds `vendor/` with `composer install --no-dev`,
-2. uploads `room-study/` over FTP (only changed files; `.env` and `storage/` on the server are left alone),
-3. calls `POST /api/deploy` on the server, which runs `migrate --force` and refreshes the caches.
+<table>
+<tr>
+<td width="62%"><img src="docs/screenshots/desktop-signals.png" alt="Signals dashboard"><br><sub><b>Research dashboard</b>: live signals, room status in plain words, CSV / PDF export</sub></td>
+<td><img src="docs/screenshots/mobile-home-light.png" alt="Mobile light theme"><br><sub><b>Mobile app</b>, light theme</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/desktop-insights.png" alt="Explainable insights"><br><sub><b>Interface tiers</b>: the same room shown as raw data, a summary, advice, or advice with its explanation</sub></td>
+<td><img src="docs/screenshots/login.png" alt="Sign in"><br><sub>Sign-in</sub></td>
+</tr>
+</table>
 
-### GitHub secrets (Settings → Secrets and variables → Actions)
+## HCI study design
 
-| Secret | Example | Required |
-|---|---|---|
-| `FTP_SERVER` | `ftp.your-domain.com` | yes |
-| `FTP_USERNAME` | `deploy@your-domain.com` | yes |
-| `FTP_PASSWORD` | | yes |
-| `FTP_PORT` | `21` | no |
-| `FTP_SERVER_DIR` | `./` (folder the FTP account opens in, ending with `/`) | no |
-| `DEPLOY_URL` | `https://your-domain.com/api/deploy` | no, but recommended |
-| `DEPLOY_TOKEN` | same value as `DEPLOY_TOKEN` in the server's `.env` | no, but recommended |
+| | |
+|---|---|
+| **Independent variable** | Interface tier: 1 Raw data · 2 Summary · 3 Recommendation · 4 Recommendation + explanation |
+| **Design** | Within-subjects, tier order counterbalanced with a balanced Latin square |
+| **Measures** | SUS (usability), trust in automation (adapted from Jian et al.), understanding, decision accuracy and latency, explanation opens, insight feedback (correct / wrong / normal here) |
+| **Human in the loop** | Repeated "normal here" feedback teaches a room's baseline and softens future alerts |
+| **Exports** | One-click ZIP of every table as tidy CSV, ready for R, SPSS or pandas |
 
-### One-time server setup
-1. In cPanel, create the MySQL database and an FTP account whose home is the app folder (e.g. `~/room-study`).
-2. Point the (sub)domain's document root at `~/room-study/public`. If you can't, the included
-   `room-study/.htaccess` routes requests into `public/` and blocks `.env`, `vendor/` and the other private folders.
-3. Push once so the files arrive, then create `~/room-study/.env` on the server (use cPanel File Manager)
-   from `.env.example`, with the MySQL details, `APP_KEY`, `ROOMSTUDY_*` keys and `DEPLOY_TOKEN`.
-   Generate the keys locally with `php artisan key:generate --show` and `php artisan roomstudy:keys`.
-4. Re-run the workflow (Actions → Run workflow) so the deploy hook creates the tables.
-5. Create your login. With SSH/Terminal: `php artisan roomstudy:user you@example.com`.
-   Without terminal access, ask and a one-time setup page can be added.
+## Repository layout
+
+```
+├── mq2_web/        ESP8266 firmware (sensors, buffering, HTTPS push, self-calibration)
+│   └── WIRING.md   Full pinout: NodeMCU pins, mux channels, dividers, power budget
+├── mux_scan/       Diagnostic sketch: prints all 16 mux channels + digital pins
+├── mq2_test/       Minimal single-sensor test sketch
+├── room-study/     Laravel 12 server: ingest API, insights engine, dashboard, PWA
+├── paper/          Manuscript draft and literature review
+├── data/           Example CSV exports
+├── docs/           Screenshots
+└── .github/        CI: tests, then FTP deploy to cPanel
+```
+
+## Quick start
+
+### 1. Build a sensor node
+Wire it as described in **[WIRING.md](mq2_web/WIRING.md)**. Parts: NodeMCU v1.0, HP4067 mux, MQ-2, MQ-135, KY-038, HC-SR501 PIR, SW-420, and two 10k/20k dividers.
+
+### 2. Flash the firmware
+```bash
+cp mq2_web/secrets.example.h mq2_web/secrets.h   # set SERVER_URL, INGEST_KEY, HASH_SALT
+arduino-cli compile --upload -p COM11 --fqbn esp8266:esp8266:nodemcuv2 mq2_web
+```
+On first boot, join the WiFi **`MQ2-Setup`** (password `12345678`) and pick the room's network. The board registers itself and starts uploading.
+
+| Button | Action |
+|---|---|
+| FLASH, short press | Recalibrate the gas baselines (do it in clean air) |
+| FLASH, hold 3 s | Forget the saved WiFi |
+
+### 3. Run the server
+```bash
+cd room-study
+composer install && cp .env.example .env && php artisan key:generate
+php artisan migrate
+php artisan roomstudy:keys                      # prints INGEST_KEY / READ_TOKEN / salt
+php artisan roomstudy:user you@example.com      # create a login
+php artisan serve
+```
+Open `http://localhost:8000`. The mobile app is at `/mobile`.
+
+## API at a glance
+
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/device-config?device_id=` | none | Board fetches its keys, intervals and mux channels |
+| `POST` | `/api/v1/ingest` | `X-Api-Key` | Batch of 1-minute records plus a WiFi scan |
+| `GET` | `/api/v1/readings` · `wifi-scans` · `insights` · `summary` | `Bearer` read token | Data for analysis scripts (`?format=csv`) |
+| `GET` | `/data/export-all` | login | ZIP of every table, all devices, all time |
+
+More detail is in **[room-study/README.md](room-study/README.md)**.
+
+## Deployment
+
+Every push to `main` that touches `room-study/` runs the test suite on GitHub Actions. If it passes, the changed files are uploaded to cPanel over FTP and `/api/deploy` runs the migrations and refreshes the caches.
+`vendor/` is not uploaded, so run `composer install --no-dev` on the server when dependencies change.
+The required secrets and the one-time server setup are documented in [room-study/README.md](room-study/README.md).
+
+## Privacy & ethics
+
+- No images, no audio: the sound sensor reports only a loudness level per minute.
+- Phones are counted, never identified. MACs are hashed with a salt **on the device**, and only 12 hex characters are kept.
+- Each study participant consents and is known only by a code (P01, P02 …).
+
+## Roadmap
+
+- [ ] Temperature and humidity (DHT22 / SHT31) on free mux channels
+- [ ] Push notifications for gas alerts from the PWA
+- [ ] Per-room calibration wizard in the app
+- [ ] Field deployment across multiple households, with the full study
+
+---
+
+<div align="center">
+<sub>Built as an HCI / UI-UX research project · hardware, firmware, server and study tooling in one repository</sub>
+</div>

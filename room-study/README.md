@@ -1,4 +1,8 @@
-# Room Study — sensor data server
+<img src="public/icons/logo.svg" width="56" align="left" alt="">
+
+# RoomPulse server
+
+<br clear="left">
 
 A Laravel 12 app that collects room sensor data for an HCI study. Each NodeMCU board pushes
 one-minute summaries every 10 minutes. The app stores them in MySQL, shows a dashboard, and

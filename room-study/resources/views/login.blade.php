@@ -2,7 +2,8 @@
 @section('title', 'Sign in · RoomPulse')
 @section('content')
 <style>
-  body{background:radial-gradient(60% 50% at 15% 0%,rgba(99,102,241,.22),transparent 70%),radial-gradient(50% 40% at 100% 10%,rgba(6,182,212,.18),transparent 70%),var(--page)}
+  html{background:var(--page)}
+  body{min-height:100vh;background-repeat:no-repeat;background:radial-gradient(60% 50% at 15% 0%,rgba(99,102,241,.22),transparent 70%),radial-gradient(50% 40% at 100% 10%,rgba(6,182,212,.18),transparent 70%),var(--page);background-attachment:fixed}
   .login{max-width:380px;margin:10vh auto 0;padding:30px 28px;border-radius:22px;box-shadow:0 20px 50px rgba(15,23,42,.10)}
   .login .logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}
   .login .logo img{width:48px;height:48px;border-radius:14px;box-shadow:0 8px 20px rgba(79,70,229,.35)}

@@ -104,7 +104,7 @@ body.simple-mode .expert-only{display:none!important}
 @media (max-width:640px){.wrap{padding:16px 12px 40px}.state .v{font-size:19px}}
 
 /* Review fixes: the quick-jump buttons duplicated the main tabs */
-.page-jumps{display:none}
+.page-bar .page-jumps{display:none}
 /* Phones get pointed to the mobile app */
 .mobile-cta{display:none}
 @media (max-width:700px){

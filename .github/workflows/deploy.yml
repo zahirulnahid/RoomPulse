@@ -1,4 +1,4 @@
-name: 🚀 Test & deploy Room Study (Laravel) to cPanel via FTP
+name: 🚀 Test & deploy RoomPulse to cPanel via FTP
 
 on:
   push:
