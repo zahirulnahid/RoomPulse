@@ -365,9 +365,9 @@
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">
       <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.color}" stop-opacity=".38"/><stop offset="1" stop-color="${o.color}" stop-opacity="0"/></linearGradient></defs>
       ${grid}${xl}<path d="${area}" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${o.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-      <line class="cursor" y1="${pt}" y2="${H - pb}" x1="-10" x2="-10"/><circle r="4.5" fill="${o.color}" stroke="var(--bg)" stroke-width="2" cx="-10" cy="-10"/></svg>
+      <g class="hover" style="display:none"><line class="cursor" y1="${pt}" y2="${H - pb}" x1="0" x2="0"/><circle r="4.5" fill="${o.color}" stroke="var(--bg)" stroke-width="2" cx="0" cy="0"/></g></svg>
       <div class="tipbox"></div>`;
-    const s = $('svg', el), cur = $('.cursor', el), dot = $('circle', el), tip = $('.tipbox', el);
+    const s = $('svg', el), hov = $('.hover', el), cur = $('.cursor', el), dot = $('.hover circle', el), tip = $('.tipbox', el);
     const move = ev => {
       const rect = s.getBoundingClientRect();
       const px = (ev.clientX - rect.left) / rect.width * W;
@@ -376,11 +376,11 @@
       for (const p of pts) if (Math.abs(p[0] - ts) < Math.abs(best[0] - ts)) best = p;
       const bx = x(best[0]), by = y(best[1]);
       cur.setAttribute('x1', bx); cur.setAttribute('x2', bx); dot.setAttribute('cx', bx); dot.setAttribute('cy', by);
-      tip.style.display = 'block'; tip.style.left = `${bx / W * 100}%`;
+      hov.style.display = ''; tip.style.display = 'block'; tip.style.left = `${bx / W * 100}%`;
       tip.textContent = `${fmtNum(best[1])}${o.unit || ''} · ${fmt === fmtDay ? fmtDay(best[0]) + ' ' : ''}${fmtTime(best[0])}`;
     };
     s.addEventListener('pointermove', move); s.addEventListener('pointerdown', move);
-    s.addEventListener('pointerleave', () => { tip.style.display = 'none'; cur.setAttribute('x1', -10); cur.setAttribute('x2', -10); dot.setAttribute('cx', -10); });
+    s.addEventListener('pointerleave', () => { tip.style.display = 'none'; hov.style.display = 'none'; });
   }
   const niceMax = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
   const fmtNum = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.abs(v) < 10 && v % 1 ? v.toFixed(1) : String(Math.round(v));
@@ -395,7 +395,10 @@
 
   // ------------------------------------------------------------------ trends
   function renderTrendRooms() {
-    if (!S.trendRoom && S.rooms.length) S.trendRoom = S.rooms[0].device_id;
+    if (!S.trendRoom && S.rooms.length) {
+      S.trendRoom = S.rooms[0].device_id;
+      if ($('#tab-trends').classList.contains('active')) setTimeout(loadTrends);   // opened straight on Trends
+    }
     $('#trendRooms').innerHTML = S.rooms.map(r => `<button class="chip" data-id="${esc(r.device_id)}" aria-pressed="${r.device_id === S.trendRoom}">${esc(roomName(r))}</button>`).join('');
     $$('#trendRooms .chip').forEach(b => b.addEventListener('click', () => { S.trendRoom = b.dataset.id; renderTrendRooms(); loadTrends(); }));
   }
