@@ -248,6 +248,11 @@
   <h2 data-i18n="export.title"></h2>
   <div class="card">
     <div class="controls">
+      <a class="btn" href="{{ url('data/export-all') }}">⬇ Download everything (ZIP · all devices · all time)</a>
+      <a class="btn ghost" href="{{ url('data/readings') }}?format=csv&from=0">All readings CSV (all devices)</a>
+    </div>
+    <div class="sub" style="margin:6px 0 12px">The ZIP has one CSV per table: devices, readings, WiFi scans, notes, ingest log and all study tables. The buttons below export only the device and time range selected above.</div>
+    <div class="controls">
       <a class="btn" id="exPdf" target="_blank">Export PDF</a>
       <a class="btn ghost" id="exReadings">Readings CSV</a>
       <a class="btn ghost" id="exScans">WiFi scans CSV</a>

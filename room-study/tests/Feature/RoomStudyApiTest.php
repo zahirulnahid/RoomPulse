@@ -105,6 +105,25 @@ class RoomStudyApiTest extends TestCase
             ->assertOk()->assertJson(['ch_mq2' => 3, 'ch_mq135' => 1, 'ch_sound' => 5]);
     }
 
+    public function test_export_all_zip_contains_every_device_and_table(): void
+    {
+        $this->postJson('/api/v1/ingest', $this->payload(), ['X-Api-Key' => 'test-key'])->assertOk();
+        $this->postJson('/api/v1/ingest', $this->payload(['device_id' => 'node-second']), ['X-Api-Key' => 'test-key'])->assertOk();
+
+        $this->get('/data/export-all')->assertRedirect('/login');
+
+        $res = $this->actingAs(User::factory()->create())->get('/data/export-all')->assertOk();
+        $zip = new \ZipArchive;
+        $zip->open($res->baseResponse->getFile()->getPathname());
+        $readings = $zip->getFromName('readings.csv');
+        $this->assertStringContainsString('node-10851f', $readings);
+        $this->assertStringContainsString('node-second', $readings);
+        $this->assertNotFalse($zip->getFromName('devices.csv'));
+        $this->assertNotFalse($zip->getFromName('wifi_scans.csv'));
+        $this->assertStringContainsString('readings.csv', $zip->getFromName('README.txt'));
+        $zip->close();
+    }
+
     public function test_disabled_device_is_rejected(): void
     {
         Device::create(['device_id' => 'node-10851f', 'enabled' => false]);

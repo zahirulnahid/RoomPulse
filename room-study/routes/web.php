@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
         Route::get('annotations', [DataController::class, 'annotations']);
         Route::get('ingest-log', [DataController::class, 'ingestLog']);
         Route::get('report', [DataController::class, 'report']);
+        Route::get('export-all', [DataController::class, 'exportAll']);
         Route::get('insights', InsightController::class);
         Route::get('study', [StudyController::class, 'index']);
         Route::get('study/scenarios', [StudyController::class, 'scenarios']);
