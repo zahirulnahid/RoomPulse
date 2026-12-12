@@ -113,7 +113,6 @@ class DataController extends Controller
      */
     public function exportAll(): \Symfony\Component\HttpFoundation\BinaryFileResponse
     {
-        abort_unless(class_exists(\ZipArchive::class), 500, 'PHP zip extension is not installed on the server');
         @set_time_limit(300);
 
         $tables = [
@@ -123,8 +122,7 @@ class DataController extends Controller
         $order = ['readings' => 'ts_unix', 'wifi_scans' => 'ts_unix', 'annotations' => 'ts_unix', 'ui_events' => 'id', 'ingest_logs' => 'id'];
 
         $path = tempnam(sys_get_temp_dir(), 'rp_export_');
-        $zip = new \ZipArchive;
-        $zip->open($path, \ZipArchive::OVERWRITE);
+        $zip = new \App\Support\ZipWriter($path);   // pure PHP: the live host has no php-zip extension
 
         $counts = [];
         foreach ($tables as $table) {
